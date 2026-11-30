@@ -170,20 +170,8 @@ class _SplashScreenState extends State<SplashScreen>
       return;
     }
     if (!_dataReady || _authResult == null) return;
-    final s = _authResult!;
-    String? route;
-    if (s is Authenticated) {
-      route = '/halls';
-    } else if (s is Unauthenticated) {
-      route = '/login';
-    } else if (s is AccountSuspendedState) {
-      route = '/suspended';
-    } else if (s is SubscriptionExpiredState) {
-      route = '/subscription-expired';
-    }
-    if (route == null) return;
     _navigated = true;
-    context.go(route);
+    context.pushReplacement('/app-gate');
   }
 
   void _retry() {

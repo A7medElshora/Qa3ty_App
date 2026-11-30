@@ -5,6 +5,8 @@ import 'package:qa3ty_app/core/networking/api_service.dart';
 import 'package:qa3ty_app/core/networking/dio_factory.dart';
 import 'package:qa3ty_app/core/networking/token_storage.dart';
 import 'package:qa3ty_app/core/cubit/intro_app/intro_app_cubit.dart';
+import 'package:qa3ty_app/core/services/remote_config_service.dart';
+import 'package:qa3ty_app/features/app_gate/presentation/cubit/app_gate_cubit.dart';
 import 'package:qa3ty_app/features/auth/export.dart';
 import 'package:qa3ty_app/features/halls/data/repos/halls_repository.dart';
 import 'package:qa3ty_app/features/calendar/data/repos/calendar_repository.dart';
@@ -43,6 +45,14 @@ class ServicesLocator {
     // intro app
     locator.registerLazySingleton<IntroAppCubit>(IntroAppCubit.new);
 
+    // remote config & app gate
+    locator.registerLazySingleton<RemoteConfigService>(
+      FirebaseRemoteConfigService.new,
+    );
+    locator.registerLazySingleton<AppGateCubit>(
+      () => AppGateCubit(locator<RemoteConfigService>()),
+    );
+
     final bool useMock = AppConfig.current.useMockData;
 
     // Repositories
@@ -75,6 +85,9 @@ class ServicesLocator {
   static AuthRepository get authRepo => locator<AuthRepository>();
   static AuthCubit get authCubit => locator<AuthCubit>();
   static IntroAppCubit get introAppCubit => locator<IntroAppCubit>();
+  static RemoteConfigService get remoteConfigService =>
+      locator<RemoteConfigService>();
+  static AppGateCubit get appGateCubit => locator<AppGateCubit>();
   static HallsRepository get hallsRepo => locator<HallsRepository>();
   static CalendarRepository get calendarRepo => locator<CalendarRepository>();
   static BookingsRepository get bookingsRepo => locator<BookingsRepository>();

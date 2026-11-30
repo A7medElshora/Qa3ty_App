@@ -89,7 +89,6 @@ class PushNotificationsService {
       _publishOpenedNotification(_fromRemoteMessage(message));
     });
     FirebaseMessaging.instance.onTokenRefresh.listen((token) {
-      if (kDebugMode) debugPrint('FCM TOKEN refreshed: $token');
       _fcmToken = token;
       unawaited(_registerTokenIfReady());
     });
@@ -114,9 +113,6 @@ class PushNotificationsService {
 
     final token = await FirebaseMessaging.instance.getToken();
     _fcmToken = token;
-    if (kDebugMode) {
-      debugPrint('FCM TOKEN: ${token ?? 'not available'}');
-    }
     if (token != null && token.isNotEmpty) {
       unawaited(_registerTokenIfReady());
     }

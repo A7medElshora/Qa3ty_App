@@ -190,6 +190,13 @@ class AuthInterceptor extends QueuedInterceptor {
         onSubscriptionExpired?.call(expiredMessage);
         return _TokenRefreshResult.subscriptionExpired;
       }
+      final responseData = error.response?.data;
+      final errorData =
+          responseData is Map<String, dynamic> ? responseData['error'] : null;
+      if (errorData is Map<String, dynamic> &&
+          errorData['code']?.toString() == 'validation_error') {
+        return _TokenRefreshResult.failed;
+      }
       if (error.response?.statusCode == 401 ||
           error.response?.statusCode == 403) {
         return _TokenRefreshResult.failed;

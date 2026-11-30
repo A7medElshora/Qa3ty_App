@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class TokenStorage {
@@ -13,6 +15,16 @@ class TokenStorage {
   static const _keyFullName = 'full_name';
   static const _keyRole = 'role';
   static const _keyTenantId = 'tenant_id';
+  static const _authKeys = [
+    _keyAccessToken,
+    _keyRefreshToken,
+    _keyExpiresAt,
+    _keyUserId,
+    _keyUsername,
+    _keyFullName,
+    _keyRole,
+    _keyTenantId,
+  ];
 
   Future<void> saveAuthData({
     required String accessToken,
@@ -36,18 +48,19 @@ class TokenStorage {
     ]);
   }
 
-  Future<String?> getAccessToken() => _storage.read(key: _keyAccessToken);
-  Future<String?> getRefreshToken() => _storage.read(key: _keyRefreshToken);
+  Future<String?> getAccessToken() => _read(_keyAccessToken);
+  Future<String?> getRefreshToken() => _read(_keyRefreshToken);
+
   Future<int?> getExpiresAt() async {
-    final val = await _storage.read(key: _keyExpiresAt);
+    final val = await _read(_keyExpiresAt);
     return val != null ? int.tryParse(val) : null;
   }
 
-  Future<String?> getUserId() => _storage.read(key: _keyUserId);
-  Future<String?> getUsername() => _storage.read(key: _keyUsername);
-  Future<String?> getFullName() => _storage.read(key: _keyFullName);
-  Future<String?> getRole() => _storage.read(key: _keyRole);
-  Future<String?> getTenantId() => _storage.read(key: _keyTenantId);
+  Future<String?> getUserId() => _read(_keyUserId);
+  Future<String?> getUsername() => _read(_keyUsername);
+  Future<String?> getFullName() => _read(_keyFullName);
+  Future<String?> getRole() => _read(_keyRole);
+  Future<String?> getTenantId() => _read(_keyTenantId);
 
   Future<bool> hasValidToken() async {
     final token = await getAccessToken();
@@ -56,5 +69,23 @@ class TokenStorage {
 
   Future<void> clearAll() async {
     await _storage.deleteAll();
+  }
+
+  Future<String?> _read(String key) async {
+    try {
+      return await _storage.read(key: key);
+    } on PlatformException catch (error) {
+      final errorText = error.toString().toLowerCase();
+      if (!errorText.contains('badpaddingexception') &&
+          !errorText.contains('bad_decrypt')) {
+        rethrow;
+      }
+
+      debugPrint(
+        'Secure auth storage could not be decrypted; clearing saved session.',
+      );
+      await Future.wait(_authKeys.map((key) => _storage.delete(key: key)));
+      return null;
+    }
   }
 }

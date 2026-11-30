@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qa3ty_app/core/networking/auth_interceptor.dart';
 import 'package:qa3ty_app/core/networking/token_storage.dart';
 import 'package:qa3ty_app/features/auth/data/repos/auth_repository.dart';
+import 'package:qa3ty_app/features/auth/presentation/cubits/auth_cubit.dart';
 
 void main() {
   test('login saves the returned session for later app launches', () async {
@@ -19,6 +20,95 @@ void main() {
     expect(await storage.getAccessToken(), 'access-token');
     expect(await storage.getRefreshToken(), 'refresh-token');
     expect(await storage.hasValidToken(), isTrue);
+  });
+
+  test('startup refreshes the saved session before loading the current user',
+      () async {
+    final storage = _MemoryTokenStorage()
+      ..accessToken = 'old-access'
+      ..refreshToken = 'valid-refresh';
+    final adapter = _StartupAuthAdapter();
+    final dio = Dio(BaseOptions(baseUrl: 'https://test.example'))
+      ..httpClientAdapter = adapter;
+    final cubit = AuthCubit(RemoteAuthRepository(dio, storage));
+
+    await cubit.checkAuthStatus();
+
+    expect(adapter.refreshRequests, 1);
+    expect(adapter.currentUserRequests, 1);
+    expect(await storage.getAccessToken(), 'new-access');
+    expect(await storage.getRefreshToken(), 'new-refresh');
+    expect(cubit.state, isA<Authenticated>());
+    await cubit.close();
+  });
+
+  test('refresh validation failure falls back to the current access token',
+      () async {
+    final storage = _MemoryTokenStorage()
+      ..accessToken = 'still-valid-access'
+      ..refreshToken = 'short-refresh-token';
+    final adapter = _InvalidRefreshTokenAdapter();
+    final dio = Dio(BaseOptions(baseUrl: 'https://test.example'))
+      ..httpClientAdapter = adapter;
+    final cubit = AuthCubit(RemoteAuthRepository(dio, storage));
+
+    await cubit.checkAuthStatus();
+
+    expect(adapter.refreshRequests, 1);
+    expect(adapter.currentUserRequests, 1);
+    expect(await storage.getAccessToken(), 'still-valid-access');
+    expect(cubit.state, isA<Authenticated>());
+    await cubit.close();
+  });
+
+  test('invalid saved refresh token clears the session at startup', () async {
+    final storage = _MemoryTokenStorage()
+      ..accessToken = 'old-access'
+      ..refreshToken = 'invalid-refresh';
+    final dio = Dio(BaseOptions(baseUrl: 'https://test.example'))
+      ..httpClientAdapter = _UnauthorizedApiAdapter();
+    final cubit = AuthCubit(RemoteAuthRepository(dio, storage));
+
+    await cubit.checkAuthStatus();
+
+    expect(cubit.state, isA<Unauthenticated>());
+    expect(await storage.getAccessToken(), isNull);
+    expect(await storage.getRefreshToken(), isNull);
+    await cubit.close();
+  });
+
+  test('password change saves the replacement session tokens', () async {
+    final storage = _MemoryTokenStorage()
+      ..accessToken = 'old-access'
+      ..refreshToken = 'old-refresh';
+    final dio = Dio(BaseOptions(baseUrl: 'https://test.example'))
+      ..httpClientAdapter = _AuthMutationAdapter();
+    final repository = RemoteAuthRepository(dio, storage);
+
+    await repository.changePassword(
+      currentPassword: 'old-password',
+      newPassword: 'new-password',
+    );
+
+    expect(await storage.getAccessToken(), 'replacement-access');
+    expect(await storage.getRefreshToken(), 'replacement-refresh');
+  });
+
+  test('logout sends the refresh token for the current session to the server',
+      () async {
+    final storage = _MemoryTokenStorage()
+      ..accessToken = 'access-token'
+      ..refreshToken = 'refresh-token';
+    final adapter = _AuthMutationAdapter();
+    final dio = Dio(BaseOptions(baseUrl: 'https://test.example'))
+      ..httpClientAdapter = adapter;
+    final repository = RemoteAuthRepository(dio, storage);
+
+    await repository.logout();
+
+    expect(adapter.logoutBody, {'refresh_token': 'refresh-token'});
+    expect(await storage.getAccessToken(), isNull);
+    expect(await storage.getRefreshToken(), isNull);
   });
 
   test('expired auth/me access token is refreshed and retried', () async {
@@ -65,6 +155,40 @@ void main() {
 
     expect(await storage.getAccessToken(), 'expired-access');
     expect(await storage.getRefreshToken(), 'valid-refresh');
+  });
+
+  test('refresh validation errors are not reported as connectivity failures',
+      () async {
+    final storage = _MemoryTokenStorage()
+      ..accessToken = 'expired-access'
+      ..refreshToken = 'short-refresh-token';
+    final dio = Dio(BaseOptions(baseUrl: 'https://test.example'))
+      ..httpClientAdapter = _UnauthorizedApiAdapter();
+    var sessionExpired = false;
+    dio.interceptors.add(
+      AuthInterceptor(
+        tokenStorage: storage,
+        dio: dio,
+        onSessionExpired: () => sessionExpired = true,
+        refreshDioFactory: (options) =>
+            Dio(options)..httpClientAdapter = _ValidationRefreshAdapter(),
+      ),
+    );
+
+    await expectLater(
+      dio.get('/auth/me'),
+      throwsA(
+        isA<DioException>().having(
+          (error) => error.response?.statusCode,
+          'statusCode',
+          401,
+        ),
+      ),
+    );
+
+    expect(sessionExpired, isTrue);
+    expect(await storage.getAccessToken(), isNull);
+    expect(await storage.getRefreshToken(), isNull);
   });
 }
 
@@ -180,6 +304,137 @@ class _ProtectedApiAdapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
+class _StartupAuthAdapter implements HttpClientAdapter {
+  int refreshRequests = 0;
+  int currentUserRequests = 0;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    if (options.path == '/auth/refresh') {
+      refreshRequests++;
+      return ResponseBody.fromString(
+        '''
+        {"success":true,"data":{
+          "access_token":"new-access",
+          "refresh_token":"new-refresh",
+          "expires_at":1795500000
+        }}
+        ''',
+        200,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+        },
+      );
+    }
+
+    if (options.path == '/auth/me') {
+      currentUserRequests++;
+      return ResponseBody.fromString(
+        '{"success":true,"data":{"id":"user-id","username":"owner"}}',
+        200,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+        },
+      );
+    }
+
+    throw StateError('Unexpected request: ${options.path}');
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+class _InvalidRefreshTokenAdapter implements HttpClientAdapter {
+  int refreshRequests = 0;
+  int currentUserRequests = 0;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    if (options.path == '/auth/refresh') {
+      refreshRequests++;
+      return ResponseBody.fromString(
+        '{"success":false,"error":{"code":"validation_error","message":"String must contain at least 20 character(s)"}}',
+        400,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+        },
+      );
+    }
+
+    if (options.path == '/auth/me') {
+      currentUserRequests++;
+      return ResponseBody.fromString(
+        '{"success":true,"data":{"id":"user-id","username":"owner"}}',
+        200,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+        },
+      );
+    }
+
+    throw StateError('Unexpected request: ${options.path}');
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+class _AuthMutationAdapter implements HttpClientAdapter {
+  Map<String, dynamic>? logoutBody;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    if (options.path == '/auth/logout') {
+      final requestBody = options.data;
+      if (requestBody is Map<String, dynamic>) {
+        logoutBody = requestBody;
+      }
+      return ResponseBody.fromString(
+        '{"success":true,"data":{"logged_out":true}}',
+        200,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+        },
+      );
+    }
+
+    if (options.path == '/auth/change-password') {
+      return ResponseBody.fromString(
+        '''
+        {"success":true,"data":{
+          "password_changed":true,
+          "access_token":"replacement-access",
+          "refresh_token":"replacement-refresh",
+          "expires_at":1795500000
+        }}
+        ''',
+        200,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+        },
+      );
+    }
+
+    throw StateError('Unexpected request: ${options.path}');
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
 class _UnauthorizedApiAdapter implements HttpClientAdapter {
   @override
   Future<ResponseBody> fetch(
@@ -238,6 +493,26 @@ class _UnavailableRefreshAdapter implements HttpClientAdapter {
     throw DioException(
       requestOptions: options,
       type: DioExceptionType.connectionError,
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+class _ValidationRefreshAdapter implements HttpClientAdapter {
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    return ResponseBody.fromString(
+      '{"success":false,"error":{"code":"validation_error","message":"String must contain at least 20 character(s)"}}',
+      400,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
     );
   }
 

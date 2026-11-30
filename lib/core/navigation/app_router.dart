@@ -5,6 +5,9 @@ import 'package:go_router/go_router.dart';
 import 'package:qa3ty_app/core/config/env.dart';
 import 'package:qa3ty_app/core/cubit/intro_app/intro_app_cubit.dart';
 import 'package:qa3ty_app/core/services/locator/get_it_locator.dart';
+import 'package:qa3ty_app/features/app_gate/presentation/cubit/app_gate_cubit.dart';
+import 'package:qa3ty_app/features/app_gate/presentation/screens/app_blocked_screen.dart';
+import 'package:qa3ty_app/features/app_gate/presentation/screens/app_gate_screen.dart';
 import 'package:qa3ty_app/features/auth/export.dart';
 import 'package:qa3ty_app/features/intro/presentation/screens/force_update_screen.dart';
 import 'package:qa3ty_app/features/halls/presentation/screens/halls_home_screen.dart';
@@ -56,12 +59,18 @@ class AppRouter {
     refreshListenable: Listenable.merge([
       GoRouterRefreshStream(ServicesLocator.authCubit.stream),
       GoRouterRefreshStream(ServicesLocator.introAppCubit.stream),
+      GoRouterRefreshStream(ServicesLocator.appGateCubit.stream),
     ]),
     redirect: (context, state) {
       final authState = ServicesLocator.authCubit.state;
+      final appGateState = ServicesLocator.appGateCubit.state;
       final loc = state.matchedLocation;
       final isForceUpdateRequired =
           ServicesLocator.introAppCubit.state is ForceUpdate;
+
+      if (appGateState is AppGateBlocked) {
+        return loc == '/app-blocked' ? null : '/app-blocked';
+      }
 
       if (isForceUpdateRequired) {
         if (loc == '/splash' && state.uri.queryParameters['startup'] == '1') {
@@ -71,6 +80,19 @@ class AppRouter {
       }
 
       if (loc == '/force-update') return '/splash?refresh=1';
+
+      if (!AppConfig.current.useMockData && appGateState is! AppGateAllowed) {
+        final isPreGateRoute = loc == '/splash' || loc == '/app-gate';
+        return isPreGateRoute ? null : '/app-gate';
+      }
+
+      if (loc == '/app-blocked') {
+        return '/app-gate';
+      }
+
+      if (loc == '/app-gate') {
+        return null;
+      }
 
       if (authState is AccountSuspendedState) {
         return loc == '/suspended' ? null : '/suspended';
@@ -136,11 +158,21 @@ class AppRouter {
       return null;
     },
     routes: [
-      // Auth routes
+      // Auth & Gate routes
       GoRoute(
         parentNavigatorKey: rootNavigatorKey,
         path: '/splash',
         builder: (context, state) => const SplashScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: rootNavigatorKey,
+        path: '/app-gate',
+        builder: (context, state) => const AppGateScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: rootNavigatorKey,
+        path: '/app-blocked',
+        builder: (context, state) => const AppBlockedScreen(),
       ),
       GoRoute(
         parentNavigatorKey: rootNavigatorKey,

@@ -63,6 +63,12 @@ class AuthCubit extends Cubit<AuthState> {
         return;
       }
 
+      final sessionRefreshed = await _authRepo.refreshSession();
+      if (!sessionRefreshed) {
+        emit(const Unauthenticated());
+        return;
+      }
+
       final user = await _authRepo.getCurrentUser();
       emit(Authenticated(user));
     } on ApiException catch (e) {

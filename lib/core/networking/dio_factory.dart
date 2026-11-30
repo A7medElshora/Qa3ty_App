@@ -58,7 +58,7 @@ class DioFactory {
             requestHeader:
                 false, // Don't log headers to prevent Authorization leak
             responseHeader: false,
-            responseBody: true,
+            responseBody: false,
             compact: true,
           ),
         );
