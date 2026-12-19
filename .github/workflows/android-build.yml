@@ -46,14 +46,16 @@ jobs:
       - name: Build release APK
         run: flutter build apk --release --flavor production -t lib/main_production.dart
 
-      - name: Verify signing certificate
-        run: |
-          APKSIGNER=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/*/apksigner 2>/dev/null | tail -1)
-          "$APKSIGNER" verify --print-certs build/app/outputs/flutter-apk/app-production-release.apk | grep -E "Signer #1 certificate (DN|SHA-256)"
-
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: qa3aty-release-apk
           path: build/app/outputs/flutter-apk/*.apk
           if-no-files-found: error
+
+      - name: Verify signing certificate
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          APKSIGNER=$(ls "$SDK"/build-tools/*/apksigner 2>/dev/null | tail -1)
+          if [ -z "$APKSIGNER" ]; then echo "apksigner not found under $SDK"; exit 1; fi
+          "$APKSIGNER" verify --print-certs build/app/outputs/flutter-apk/app-production-release.apk
