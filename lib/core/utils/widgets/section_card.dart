@@ -30,30 +30,37 @@ class SectionCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(borderRadius),
         boxShadow: boxShadow ?? AppColors.cardShadow,
       ),
-      padding: padding,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (title != null || trailing != null) ...[
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                if (title != null)
-                  Text(
-                    title!,
-                    style: AppTextStyles.cardTitle,
-                  )
-                else
-                  const SizedBox.shrink(),
-                if (trailing != null) trailing!,
+      // ListTiles inside a card need a Material ancestor of their own, or their
+      // ink and background are painted behind this card's background.
+      child: Material(
+        type: MaterialType.transparency,
+        child: Padding(
+          padding: padding,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (title != null || trailing != null) ...[
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    if (title != null)
+                      Text(
+                        title!,
+                        style: AppTextStyles.cardTitle,
+                      )
+                    else
+                      const SizedBox.shrink(),
+                    if (trailing != null) trailing!,
+                  ],
+                ),
+                const SizedBox(height: 14),
               ],
-            ),
-            const SizedBox(height: 14),
-          ],
-          child,
-        ],
+              child,
+            ],
+          ),
+        ),
       ),
     );
   }

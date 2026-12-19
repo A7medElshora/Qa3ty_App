@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qa3ty_app/core/config/env.dart';
 import 'package:qa3ty_app/core/helpers/formatters.dart';
@@ -30,6 +31,12 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   VenueSettings? _settings;
   bool _isLoading = true;
+  // These three toggles have no server field yet, so they are stored on the
+  // device; they must survive a restart, not just a rebuild.
+  static const _prefNotifEvents = 'notifications.events72h';
+  static const _prefNotifPayments = 'notifications.payments';
+  static const _prefNotifStock = 'notifications.lowStock';
+
   bool _notifEvents = true;
   bool _notifPayments = true;
   bool _notifStock = true;
@@ -41,6 +48,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
     super.initState();
     _fetchSettings();
     _loadCallMonitoringState();
+    _loadNotificationPreferences();
+  }
+
+  Future<void> _loadNotificationPreferences() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      _notifEvents = prefs.getBool(_prefNotifEvents) ?? true;
+      _notifPayments = prefs.getBool(_prefNotifPayments) ?? true;
+      _notifStock = prefs.getBool(_prefNotifStock) ?? true;
+    });
+  }
+
+  Future<void> _saveNotificationPreference(String key, bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(key, value);
   }
 
   Future<void> _loadCallMonitoringState() async {
@@ -137,26 +160,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           if (PermissionGuard.canManageSubAccounts) ...[
                             SectionCard(
                               title: 'إدارة الموظفين',
-                              child: ListTile(
-                                contentPadding: EdgeInsets.zero,
-                                leading: const Icon(
-                                  LucideIcons.usersRound,
-                                  color: AppColors.primary,
-                                ),
-                                title: const Text(
-                                  'إدارة الحسابات والصلاحيات',
-                                  style: AppTextStyles.cardTitle,
-                                ),
-                                subtitle: const Text(
-                                  'إضافة موظفين وتحديد صلاحياتهم',
-                                  style: AppTextStyles.muted,
-                                ),
-                                trailing: const Icon(
-                                  LucideIcons.chevronLeft,
-                                  color: AppColors.muted,
-                                ),
-                                onTap: () => context.push('/sub-accounts'),
-                              ),
+                              child: Material(
+                                  type: MaterialType.transparency,
+                                  child: ListTile(
+                                    contentPadding: EdgeInsets.zero,
+                                    leading: const Icon(
+                                      LucideIcons.usersRound,
+                                      color: AppColors.primary,
+                                    ),
+                                    title: const Text(
+                                      'إدارة الحسابات والصلاحيات',
+                                      style: AppTextStyles.cardTitle,
+                                    ),
+                                    subtitle: const Text(
+                                      'إضافة موظفين وتحديد صلاحياتهم',
+                                      style: AppTextStyles.muted,
+                                    ),
+                                    trailing: const Icon(
+                                      LucideIcons.chevronLeft,
+                                      color: AppColors.muted,
+                                    ),
+                                    onTap: () => context.push('/sub-accounts'),
+                                  )),
                             ),
                             const SizedBox(height: 14),
                           ],
@@ -203,8 +228,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                       style: AppTextStyles.body),
                                   value: _notifEvents,
                                   activeTrackColor: AppColors.primary,
-                                  onChanged: (val) =>
-                                      setState(() => _notifEvents = val),
+                                  onChanged: (val) {
+                                    setState(() => _notifEvents = val);
+                                    _saveNotificationPreference(
+                                        _prefNotifEvents, val);
+                                  },
                                 ),
                                 SwitchListTile(
                                   contentPadding: EdgeInsets.zero,
@@ -213,8 +241,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                       style: AppTextStyles.body),
                                   value: _notifPayments,
                                   activeTrackColor: AppColors.primary,
-                                  onChanged: (val) =>
-                                      setState(() => _notifPayments = val),
+                                  onChanged: (val) {
+                                    setState(() => _notifPayments = val);
+                                    _saveNotificationPreference(
+                                        _prefNotifPayments, val);
+                                  },
                                 ),
                                 SwitchListTile(
                                   contentPadding: EdgeInsets.zero,
@@ -223,8 +254,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                       style: AppTextStyles.body),
                                   value: _notifStock,
                                   activeTrackColor: AppColors.primary,
-                                  onChanged: (val) =>
-                                      setState(() => _notifStock = val),
+                                  onChanged: (val) {
+                                    setState(() => _notifStock = val);
+                                    _saveNotificationPreference(
+                                        _prefNotifStock, val);
+                                  },
                                 ),
                                 if (Platform.isAndroid) ...[
                                   const Divider(height: 8),

@@ -88,6 +88,8 @@ abstract class WorkersRepository {
 }
 
 class RemoteWorkersRepository implements WorkersRepository {
+  static const int _workerBatchSize = 5;
+
   final Dio _dio;
 
   RemoteWorkersRepository([Dio? dio]) : _dio = dio ?? DioFactory.getDio();
@@ -191,39 +193,48 @@ class RemoteWorkersRepository implements WorkersRepository {
       final response =
           await _dio.get('/workers', queryParameters: {'status': 'active'});
       final rawItems = _extractItems(response.data);
-      return Future.wait(rawItems.map((item) async {
-        final salaryType =
-            item['salary_type']?.toString().toLowerCase() ?? 'monthly';
-        final wageType =
-            salaryType == 'daily' ? WageType.daily : WageType.monthly;
-        final wageRate = (wageType == WageType.daily
-                ? (item['daily_rate'] ?? 0)
-                : (item['fixed_salary'] ?? 0) as num)
-            .round();
-        final workerId = item['id']?.toString() ?? '';
-        final daysWorked = (item['days_worked'] as num?)?.toInt() ?? 0;
-        final transactions = await _getWorkerTransactions(workerId);
-        return Worker(
-          id: workerId,
-          name: item['full_name']?.toString() ?? '',
-          role: item['job_title']?.toString() ?? '',
-          phone: item['phone']?.toString() ?? '',
-          wageType: wageType,
-          wageRate: wageRate,
-          daysWorked: daysWorked,
-          currentBalance: _currentBalance(
-            item: item,
+      // The API has no bulk payments endpoint, so each worker's transactions
+      // are fetched separately. Awaiting the whole list keeps errors inside
+      // this try, and the batch keeps a long list from firing every request at
+      // once.
+      final workers = <Worker>[];
+      for (var start = 0; start < rawItems.length; start += _workerBatchSize) {
+        final batch = rawItems.skip(start).take(_workerBatchSize);
+        workers.addAll(await Future.wait(batch.map((item) async {
+          final salaryType =
+              item['salary_type']?.toString().toLowerCase() ?? 'monthly';
+          final wageType =
+              salaryType == 'daily' ? WageType.daily : WageType.monthly;
+          final wageRate = (wageType == WageType.daily
+                  ? (item['daily_rate'] ?? 0)
+                  : (item['fixed_salary'] ?? 0) as num)
+              .round();
+          final workerId = item['id']?.toString() ?? '';
+          final daysWorked = (item['days_worked'] as num?)?.toInt() ?? 0;
+          final transactions = await _getWorkerTransactions(workerId);
+          return Worker(
+            id: workerId,
+            name: item['full_name']?.toString() ?? '',
+            role: item['job_title']?.toString() ?? '',
+            phone: item['phone']?.toString() ?? '',
             wageType: wageType,
             wageRate: wageRate,
             daysWorked: daysWorked,
-            transactions: transactions,
-          ),
-          totalPaid: transactions
-              .where((transaction) =>
-                  transaction.type == WorkerTransactionType.payment)
-              .fold(0, (total, transaction) => total + transaction.amount),
-        );
-      }));
+            currentBalance: _currentBalance(
+              item: item,
+              wageType: wageType,
+              wageRate: wageRate,
+              daysWorked: daysWorked,
+              transactions: transactions,
+            ),
+            totalPaid: transactions
+                .where((transaction) =>
+                    transaction.type == WorkerTransactionType.payment)
+                .fold(0, (total, transaction) => total + transaction.amount),
+          );
+        })));
+      }
+      return workers;
     } on DioException catch (e) {
       throw ApiException.fromDioError(e);
     }

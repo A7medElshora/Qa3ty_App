@@ -13,7 +13,8 @@ class ApiException implements Exception {
   });
 
   @override
-  String toString() => 'ApiException(code: $code, message: $message, statusCode: $statusCode)';
+  String toString() =>
+      'ApiException(code: $code, message: $message, statusCode: $statusCode)';
 
   factory ApiException.fromDioError(DioException error) {
     if (error.response?.data is Map<String, dynamic>) {
@@ -58,7 +59,8 @@ class ApiException implements Exception {
         }
         return ApiException(
           code: 'server_error',
-          message: 'حدث خطأ في الخادم (${status ?? "بدون استجابة"}). يرجى المحاولة لاحقاً.',
+          message:
+              'حدث خطأ في الخادم (${status ?? "بدون استجابة"}). يرجى المحاولة لاحقاً.',
           statusCode: status,
         );
     }
@@ -84,35 +86,43 @@ class NetworkFailure extends Failure {
 }
 
 class UnauthorizedFailure extends Failure {
-  const UnauthorizedFailure({super.code = 'unauthorized', required super.message});
+  const UnauthorizedFailure(
+      {super.code = 'unauthorized', required super.message});
 }
 
 class AccountSuspendedFailure extends Failure {
-  const AccountSuspendedFailure({super.code = 'account_suspended', required super.message});
+  const AccountSuspendedFailure(
+      {super.code = 'account_suspended', required super.message});
 }
 
 class SubscriptionExpiredFailure extends Failure {
-  const SubscriptionExpiredFailure({super.code = 'subscription_expired', required super.message});
+  const SubscriptionExpiredFailure(
+      {super.code = 'subscription_expired', required super.message});
 }
 
 class BookingConflictFailure extends Failure {
-  const BookingConflictFailure({super.code = 'booking_conflict', required super.message});
+  const BookingConflictFailure(
+      {super.code = 'booking_conflict', required super.message});
 }
 
 class PaymentExceedsBalanceFailure extends Failure {
-  const PaymentExceedsBalanceFailure({super.code = 'payment_exceeds_balance', required super.message});
+  const PaymentExceedsBalanceFailure(
+      {super.code = 'payment_exceeds_balance', required super.message});
 }
 
 class InsufficientStockFailure extends Failure {
-  const InsufficientStockFailure({super.code = 'insufficient_stock', required super.message});
+  const InsufficientStockFailure(
+      {super.code = 'insufficient_stock', required super.message});
 }
 
 class CustomerHasBookingsFailure extends Failure {
-  const CustomerHasBookingsFailure({super.code = 'customer_has_bookings', required super.message});
+  const CustomerHasBookingsFailure(
+      {super.code = 'customer_has_bookings', required super.message});
 }
 
 class ValidationErrorFailure extends Failure {
-  const ValidationErrorFailure({super.code = 'validation_error', required super.message});
+  const ValidationErrorFailure(
+      {super.code = 'validation_error', required super.message});
 }
 
 class NotFoundFailure extends Failure {
@@ -146,7 +156,8 @@ class FailureMapper {
         case 'network_error':
           return NetworkFailure(message: exception.message);
         default:
-          return ServerFailure(code: exception.code, message: exception.message);
+          return ServerFailure(
+              code: exception.code, message: exception.message);
       }
     } else if (exception is DioException) {
       return fromException(ApiException.fromDioError(exception));

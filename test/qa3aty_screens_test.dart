@@ -95,8 +95,7 @@ void main() {
       expect(find.text('قاعاتي'), findsOneWidget);
 
       // 2) Verify AlertStrip
-      expect(find.text('٢ فعاليات خلال ٧ أيام عليها مبالغ متبقية'),
-          findsOneWidget);
+      expect(find.textContaining('فعاليات قادمة خلال ٧ أيام:'), findsOneWidget);
       expect(find.text('عرض'), findsOneWidget);
 
       // 3) Verify Halls Cards
@@ -590,7 +589,7 @@ void main() {
     await tester.pumpWidget(createHallsTestWidget());
     await tester.pumpAndSettle();
     expect(find.textContaining('مستحق '), findsNothing);
-    expect(find.text('٢ فعاليات خلال ٧ أيام عليها مبالغ متبقية'), findsNothing);
+    expect(find.text('فعاليات قادمة خلال ٧ أيام: ٢'), findsNothing);
 
     await tester.pumpWidget(
       createTestWidget(

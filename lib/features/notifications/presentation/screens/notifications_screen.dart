@@ -146,57 +146,61 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             n.isRead ? null : Border.all(color: AppColors.primary, width: 1.2),
         boxShadow: AppColors.cardShadow,
       ),
-      child: ListTile(
-        onTap: () async {
-          var isRead = n.isRead;
-          if (!n.isRead) {
-            try {
-              await ServicesLocator.notificationsRepo.markAsRead(n.id);
-              isRead = true;
-            } catch (error, stackTrace) {
-              debugPrint(
-                'Could not mark notification as read: $error\n$stackTrace',
+      child: Material(
+          type: MaterialType.transparency,
+          child: ListTile(
+            onTap: () async {
+              var isRead = n.isRead;
+              if (!n.isRead) {
+                try {
+                  await ServicesLocator.notificationsRepo.markAsRead(n.id);
+                  isRead = true;
+                } catch (error, stackTrace) {
+                  debugPrint(
+                    'Could not mark notification as read: $error\n$stackTrace',
+                  );
+                }
+              }
+              if (!mounted) return;
+              final index =
+                  _notifications.indexWhere((item) => item.id == n.id);
+              if (index != -1 && isRead) {
+                setState(() {
+                  _notifications[index] = n.copyWith(isRead: true);
+                });
+              }
+              context.push(
+                '/notification-details',
+                extra: n.copyWith(isRead: isRead),
               );
-            }
-          }
-          if (!mounted) return;
-          final index = _notifications.indexWhere((item) => item.id == n.id);
-          if (index != -1 && isRead) {
-            setState(() {
-              _notifications[index] = n.copyWith(isRead: true);
-            });
-          }
-          context.push(
-            '/notification-details',
-            extra: n.copyWith(isRead: isRead),
-          );
-        },
-        leading: Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(color: iconBg, shape: BoxShape.circle),
-          child: Icon(icon, size: 20, color: iconColor),
-        ),
-        title: Text(n.title, style: AppTextStyles.cardTitle),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 2),
-            Text(n.message, style: AppTextStyles.body),
-            const SizedBox(height: 4),
-            Text(AppFormatters.formatDayMonth(n.date),
-                style: const TextStyle(fontSize: 11, color: AppColors.muted)),
-          ],
-        ),
-        trailing: n.isRead
-            ? null
-            : Container(
-                width: 8,
-                height: 8,
-                decoration: const BoxDecoration(
-                    color: AppColors.primary, shape: BoxShape.circle),
-              ),
-      ),
+            },
+            leading: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(color: iconBg, shape: BoxShape.circle),
+              child: Icon(icon, size: 20, color: iconColor),
+            ),
+            title: Text(n.title, style: AppTextStyles.cardTitle),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 2),
+                Text(n.message, style: AppTextStyles.body),
+                const SizedBox(height: 4),
+                Text(AppFormatters.formatDayMonth(n.date),
+                    style:
+                        const TextStyle(fontSize: 11, color: AppColors.muted)),
+              ],
+            ),
+            trailing: n.isRead
+                ? null
+                : Container(
+                    width: 8,
+                    height: 8,
+                    decoration: const BoxDecoration(
+                        color: AppColors.primary, shape: BoxShape.circle),
+                  ),
+          )),
     );
   }
 }

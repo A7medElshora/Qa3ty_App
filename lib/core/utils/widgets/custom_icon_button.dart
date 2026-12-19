@@ -12,7 +12,7 @@ class CustomIconButton extends StatelessWidget {
     required this.title,
   });
 
-  final void Function()? onPressed; 
+  final void Function()? onPressed;
   final String image;
   final String title;
   @override

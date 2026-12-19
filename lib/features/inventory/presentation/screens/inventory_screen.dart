@@ -317,23 +317,25 @@ class _InventoryScreenState extends State<InventoryScreen>
             borderRadius: BorderRadius.circular(14),
             boxShadow: AppColors.cardShadow,
           ),
-          child: ListTile(
-            title: Text(mov.itemName, style: AppTextStyles.cardTitle),
-            subtitle: Text(
-                '${mov.reason ?? ""} · ${AppFormatters.formatDayMonth(mov.date)}',
-                style: AppTextStyles.muted),
-            trailing: Text(
-              '${isPurchase ? "+" : "-"}${mov.quantity.toArabicDigits()}',
-              style: TextStyle(
-                fontFamily: AppTextStyles.fontFamily,
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: isPurchase
-                    ? AppColors.green
-                    : (isWaste ? AppColors.red : AppColors.ink),
-              ),
-            ),
-          ),
+          child: Material(
+              type: MaterialType.transparency,
+              child: ListTile(
+                title: Text(mov.itemName, style: AppTextStyles.cardTitle),
+                subtitle: Text(
+                    '${mov.reason ?? ""} · ${AppFormatters.formatDayMonth(mov.date)}',
+                    style: AppTextStyles.muted),
+                trailing: Text(
+                  '${isPurchase ? "+" : "-"}${mov.quantity.toArabicDigits()}',
+                  style: TextStyle(
+                    fontFamily: AppTextStyles.fontFamily,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: isPurchase
+                        ? AppColors.green
+                        : (isWaste ? AppColors.red : AppColors.ink),
+                  ),
+                ),
+              )),
         );
       },
     );
@@ -613,6 +615,7 @@ class _InventoryMovementFormSheetState
       itemName: widget.item.name,
       type: widget.type,
       quantity: int.parse(_quantityController.text.trim()),
+      unitCost: widget.item.unitCost,
       date: DateTime.now(),
       reason: _reasonController.text.trim().isEmpty && _isPurchase
           ? 'شراء توريد'

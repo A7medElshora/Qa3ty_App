@@ -49,14 +49,16 @@ class AccountSuspendedScreen extends StatelessWidget {
               ),
               verticalSpace(12),
               Text(
-                message ?? 'تم إيقاف حساب هذه المنشأة من قِبل إدارة النظام. يرجى التواصل مع الدعم الفني للمزيد من التفاصيل.',
+                message ??
+                    'تم إيقاف حساب هذه المنشأة من قِبل إدارة النظام. يرجى التواصل مع الدعم الفني للمزيد من التفاصيل.',
                 textAlign: TextAlign.center,
                 style: AppTextStyles.body.copyWith(color: AppColors.muted),
               ),
               const Spacer(),
               AppPrimaryButton(
                 text: 'تواصل مع الدعم الفني',
-                icon: const Icon(LucideIcons.phoneCall, size: 18, color: AppColors.white),
+                icon: const Icon(LucideIcons.phoneCall,
+                    size: 18, color: AppColors.white),
                 onPressed: () async {
                   final uri = Uri.parse('tel:01000000000');
                   if (await canLaunchUrl(uri)) launchUrl(uri);

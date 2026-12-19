@@ -31,7 +31,8 @@ class ApiResponse<T> {
 
   T get requireData {
     if (!success || data == null) {
-      throw error ?? const ApiException(code: 'no_data', message: 'البيانات غير متوفرة.');
+      throw error ??
+          const ApiException(code: 'no_data', message: 'البيانات غير متوفرة.');
     }
     return data!;
   }
@@ -77,7 +78,11 @@ class PagedResult<T> {
     final items = itemsList.map((e) => fromItemJson(e)).toList();
     final pagination = json['pagination'] != null
         ? PaginationMeta.fromJson(json['pagination'] as Map<String, dynamic>)
-        : PaginationMeta(total: items.length, limit: items.length, offset: 0, hasMore: false);
+        : PaginationMeta(
+            total: items.length,
+            limit: items.length,
+            offset: 0,
+            hasMore: false);
 
     return PagedResult<T>(
       items: items,

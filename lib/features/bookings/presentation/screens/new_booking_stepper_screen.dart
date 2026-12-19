@@ -370,32 +370,34 @@ class _NewBookingStepperScreenState extends State<NewBookingStepperScreen> {
                               width: isSelected ? 2.0 : 1.0,
                             ),
                           ),
-                          child: ListTile(
-                            title:
-                                Text(hall.name, style: AppTextStyles.cardTitle),
-                            subtitle: Text(
-                              '${hall.location} · سعة ${hall.capacity.toArabicDigits()} مقعد',
-                              style: AppTextStyles.muted,
-                            ),
-                            leading: Icon(
-                              LucideIcons.building2,
-                              color: isSelected
-                                  ? AppColors.primary
-                                  : AppColors.muted,
-                            ),
-                            trailing: isSelected
-                                ? const Icon(
-                                    LucideIcons.checkCircle2,
-                                    color: AppColors.primary,
-                                  )
-                                : null,
-                            onTap: () {
-                              setState(() {
-                                _selectedHallId = hall.id;
-                                _selectedHallName = hall.name;
-                              });
-                            },
-                          ),
+                          child: Material(
+                              type: MaterialType.transparency,
+                              child: ListTile(
+                                title: Text(hall.name,
+                                    style: AppTextStyles.cardTitle),
+                                subtitle: Text(
+                                  '${hall.location} · سعة ${hall.capacity.toArabicDigits()} مقعد',
+                                  style: AppTextStyles.muted,
+                                ),
+                                leading: Icon(
+                                  LucideIcons.building2,
+                                  color: isSelected
+                                      ? AppColors.primary
+                                      : AppColors.muted,
+                                ),
+                                trailing: isSelected
+                                    ? const Icon(
+                                        LucideIcons.checkCircle2,
+                                        color: AppColors.primary,
+                                      )
+                                    : null,
+                                onTap: () {
+                                  setState(() {
+                                    _selectedHallId = hall.id;
+                                    _selectedHallName = hall.name;
+                                  });
+                                },
+                              )),
                         );
                       }).toList(),
                     ),

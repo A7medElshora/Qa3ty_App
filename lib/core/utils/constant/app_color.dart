@@ -4,8 +4,10 @@ class AppColors {
   // Main palette from design specifications
   static const Color background = Color(0xFFF6F3EC);
   static const Color card = Color(0xFFFFFFFF);
-  static const Color primary = Color(0xFF2B2D5B); // Indigo dark: buttons, dark headers, titles
-  static const Color primarySoftText = Color(0xFFB9BBDD); // Secondary text on primary bg
+  static const Color primary =
+      Color(0xFF2B2D5B); // Indigo dark: buttons, dark headers, titles
+  static const Color primarySoftText =
+      Color(0xFFB9BBDD); // Secondary text on primary bg
   static const Color gold = Color(0xFFC9A24B);
   static const Color ink = Color(0xFF1B1C2E); // Primary text
   static const Color muted = Color(0xFF6B6F85); // Secondary text

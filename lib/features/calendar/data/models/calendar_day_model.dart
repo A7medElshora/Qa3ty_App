@@ -44,7 +44,8 @@ class MonthSummary {
 
 class RemainingPaymentItem {
   final String customerName;
-  final String dateDescription; // e.g. "الأحد ٦ ديسمبر · بعد ١٥ يوم · مستحق قريباً"
+  final String
+      dateDescription; // e.g. "الأحد ٦ ديسمبر · بعد ١٥ يوم · مستحق قريباً"
   final int remainingAmount;
   final bool isDueSoon;
   final int bookingId;

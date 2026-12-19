@@ -65,7 +65,9 @@ class CircleIconButton extends StatelessWidget {
       decoration: BoxDecoration(
         color: backgroundColor,
         shape: BoxShape.circle,
-        border: borderColor != null ? Border.all(color: borderColor!, width: 1.0) : null,
+        border: borderColor != null
+            ? Border.all(color: borderColor!, width: 1.0)
+            : null,
         boxShadow: boxShadow,
       ),
       child: Material(

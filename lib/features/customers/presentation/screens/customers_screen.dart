@@ -129,48 +129,51 @@ class _CustomersScreenState extends State<CustomersScreen> {
         borderRadius: BorderRadius.circular(18),
         boxShadow: AppColors.cardShadow,
       ),
-      child: ListTile(
-        contentPadding: const EdgeInsets.all(16),
-        onTap: () => _showCustomerDetailsSheet(customer),
-        leading: Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            color: AppColors.primarySoftText.withValues(alpha: 0.3),
-            shape: BoxShape.circle,
-          ),
-          child:
-              const Icon(LucideIcons.user, color: AppColors.primary, size: 22),
-        ),
-        title: Text(customer.name, style: AppTextStyles.cardTitle),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 2),
-            Text(customer.phone, style: AppTextStyles.muted),
-            const SizedBox(height: 2),
-            Text('عدد الحجوزات: ${customer.totalBookings.toArabicDigits()}',
-                style: const TextStyle(fontSize: 11, color: AppColors.muted)),
-          ],
-        ),
-        trailing: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            const Text('إجمالي المدفوعات',
-                style: TextStyle(fontSize: 10, color: AppColors.muted)),
-            Text(
-              AppFormatters.formatMoney(customer.totalSpent),
-              style: const TextStyle(
-                fontFamily: AppTextStyles.fontFamily,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: AppColors.green,
+      child: Material(
+          type: MaterialType.transparency,
+          child: ListTile(
+            contentPadding: const EdgeInsets.all(16),
+            onTap: () => _showCustomerDetailsSheet(customer),
+            leading: Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: AppColors.primarySoftText.withValues(alpha: 0.3),
+                shape: BoxShape.circle,
               ),
+              child: const Icon(LucideIcons.user,
+                  color: AppColors.primary, size: 22),
             ),
-          ],
-        ),
-      ),
+            title: Text(customer.name, style: AppTextStyles.cardTitle),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 2),
+                Text(customer.phone, style: AppTextStyles.muted),
+                const SizedBox(height: 2),
+                Text('عدد الحجوزات: ${customer.totalBookings.toArabicDigits()}',
+                    style:
+                        const TextStyle(fontSize: 11, color: AppColors.muted)),
+              ],
+            ),
+            trailing: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                const Text('إجمالي المدفوعات',
+                    style: TextStyle(fontSize: 10, color: AppColors.muted)),
+                Text(
+                  AppFormatters.formatMoney(customer.totalSpent),
+                  style: const TextStyle(
+                    fontFamily: AppTextStyles.fontFamily,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.green,
+                  ),
+                ),
+              ],
+            ),
+          )),
     );
   }
 

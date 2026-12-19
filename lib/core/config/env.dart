@@ -1,5 +1,3 @@
-import 'dart:io';
-
 enum AppFlavor {
   development,
   production,
@@ -23,6 +21,7 @@ class AppConfig {
     }
     return _current!;
   }
+
   static set current(AppConfig value) => _current = value;
 
   static void init({
@@ -30,20 +29,23 @@ class AppConfig {
     bool? useMockData,
   }) {
     const String envUrl = String.fromEnvironment('API_BASE_URL');
-    const String defaultBaseUrl = 'https://qa3aty.elshoraa14.workers.dev/api/public/v1';
+    const String defaultBaseUrl =
+        'https://qa3aty.elshoraa14.workers.dev/api/public/v1';
 
     final String selectedUrl = envUrl.isNotEmpty ? envUrl : defaultBaseUrl;
 
     // Production MUST reject unencrypted http URLs
     if (flavor == AppFlavor.production && selectedUrl.startsWith('http://')) {
-      throw UnsupportedError('Production environment requires HTTPS URLs only.');
+      throw UnsupportedError(
+          'Production environment requires HTTPS URLs only.');
     }
 
     _current = AppConfig(
       flavor: flavor,
       baseUrl: selectedUrl,
       // Production ALWAYS uses remote repositories (useMockData = false)
-      useMockData: flavor == AppFlavor.production ? false : (useMockData ?? false),
+      useMockData:
+          flavor == AppFlavor.production ? false : (useMockData ?? false),
     );
   }
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:qa3ty_app/core/helpers/formatters.dart';
 import 'package:qa3ty_app/core/utils/constant/app_color.dart';
 import 'package:qa3ty_app/core/utils/constant/app_style.dart';
 import 'package:qa3ty_app/core/services/locator/get_it_locator.dart';
@@ -77,7 +78,8 @@ class _HallsHomeView extends StatelessWidget {
                       _buildHeader(context),
                       const SizedBox(height: 14),
                       AlertStrip(
-                        text: 'فعاليات قادمة خلال ٧ أيام: $upcomingEventsCount',
+                        text:
+                            'فعاليات قادمة خلال ٧ أيام: ${upcomingEventsCount.toArabicDigits()}',
                         actionText: 'التقويم',
                         onActionTap: () => context.push('/calendar'),
                       ),

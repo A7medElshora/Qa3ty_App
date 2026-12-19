@@ -44,6 +44,7 @@ void main() {
       'inventory_item_id': 'server-item-7',
       'movement_type': 'purchase',
       'quantity': 12,
+      'unit_cost': 20.0,
       'notes': 'رصيد افتتاحي',
     });
   });
@@ -118,9 +119,17 @@ void main() {
       );
     }
 
+    // `issue` is a local label only: the API accepts purchase, consumption,
+    // waste and adjustment, so an issue leaves the app as consumption.
     expect(
       adapter.requests.map((request) => request.body['movement_type']),
-      ['purchase', 'issue', 'consumption', 'waste'],
+      ['purchase', 'consumption', 'consumption', 'waste'],
+    );
+    // Every movement must carry a unit cost; the API rejects the request
+    // without one.
+    expect(
+      adapter.requests.every((request) => request.body.containsKey('unit_cost')),
+      isTrue,
     );
     expect(adapter.requests.every((request) => request.body['notes'] != null),
         isTrue);

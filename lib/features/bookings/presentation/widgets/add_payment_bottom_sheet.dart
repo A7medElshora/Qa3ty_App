@@ -196,7 +196,9 @@ class _AddPaymentBottomSheetState extends State<AddPaymentBottomSheet> {
         amount: amount,
         paymentMethod: _selectedMethod,
         receiverName: _receiverName,
-        note: _noteController.text.trim().isEmpty ? null : _noteController.text.trim(),
+        note: _noteController.text.trim().isEmpty
+            ? null
+            : _noteController.text.trim(),
       );
 
       widget.onPaymentSuccess();

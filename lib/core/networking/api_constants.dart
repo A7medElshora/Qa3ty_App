@@ -63,5 +63,6 @@ class ApiConstants {
   // 11. Sub-account endpoints
   static const String subAccounts = '/sub-accounts';
   static const String subAccountDetails = '/sub-accounts/{id}';
-  static const String subAccountResetPassword = '/sub-accounts/{id}/reset-password';
+  static const String subAccountResetPassword =
+      '/sub-accounts/{id}/reset-password';
 }

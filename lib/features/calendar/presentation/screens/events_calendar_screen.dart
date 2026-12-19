@@ -147,21 +147,24 @@ class _EventsCalendarScreenState extends State<EventsCalendarScreen> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: AppColors.cardShadow,
       ),
-      child: ListTile(
-        onTap: () => context.push('/bookings/${booking.id}'),
-        leading: CircleAvatar(
-          backgroundColor: AppColors.primary.withValues(alpha: 0.08),
-          child: const Icon(LucideIcons.calendarDays,
-              size: 18, color: AppColors.primary),
-        ),
-        title: Text(booking.customerName, style: AppTextStyles.cardTitle),
-        subtitle: Text(
-          '${AppFormatters.formatFullDate(booking.eventDate)} · ${booking.eventType}\n${booking.timeRange}',
-          style: AppTextStyles.muted,
-        ),
-        isThreeLine: true,
-        trailing: const Icon(LucideIcons.chevronLeft, color: AppColors.muted),
-      ),
+      child: Material(
+          type: MaterialType.transparency,
+          child: ListTile(
+            onTap: () => context.push('/bookings/${booking.id}'),
+            leading: CircleAvatar(
+              backgroundColor: AppColors.primary.withValues(alpha: 0.08),
+              child: const Icon(LucideIcons.calendarDays,
+                  size: 18, color: AppColors.primary),
+            ),
+            title: Text(booking.customerName, style: AppTextStyles.cardTitle),
+            subtitle: Text(
+              '${AppFormatters.formatFullDate(booking.eventDate)} · ${booking.eventType}\n${booking.timeRange}',
+              style: AppTextStyles.muted,
+            ),
+            isThreeLine: true,
+            trailing:
+                const Icon(LucideIcons.chevronLeft, color: AppColors.muted),
+          )),
     );
   }
 }

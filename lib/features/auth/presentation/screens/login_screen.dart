@@ -193,7 +193,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       // Environment label in development
                       if (AppConfig.current.isDevelopment) ...[
                         verticalSpace(24),
-                                 ],
+                      ],
                     ],
                   ),
                 ),

@@ -489,6 +489,60 @@ String _paymentMethodLabel(Object? raw) {
   }
 }
 
+/// The server's event_type enum is wedding, engagement, birthday, conference,
+/// other. The app offers Arabic labels, two of which have no server value, so
+/// they are stored as `other` and the original label is kept in the notes
+/// marker below and restored when the booking is read back.
+const _eventLabelMarker = '__QA3ATY_EVENT__:';
+
+String _eventTypeCode(String arabicLabel) {
+  switch (arabicLabel) {
+    case 'حفل زفاف':
+      return 'wedding';
+    case 'حفل خطاب':
+    case 'حفل خطوبة':
+      return 'engagement';
+    case 'عيد ميلاد':
+      return 'birthday';
+    case 'مؤتمر':
+      return 'conference';
+    default:
+      return 'other';
+  }
+}
+
+String _toWesternDigits(String value) => value.replaceAllMapped(
+      RegExp('[٠-٩]'),
+      (match) => '${match[0]!.codeUnitAt(0) - 0x0660}',
+    );
+
+/// Turns one side of an Arabic slot such as "٨:٠٠ م" into 24h "20:00".
+String? _parseSlotTime(String raw) {
+  final match =
+      RegExp(r'([٠-٩0-9]{1,2}):([٠-٩0-9]{2})\s*(ص|م|ظ)?').firstMatch(raw);
+  if (match == null) return null;
+  var hour = int.parse(_toWesternDigits(match.group(1)!));
+  final minute = int.parse(_toWesternDigits(match.group(2)!));
+  final period = match.group(3);
+  if (period == 'ص' && hour == 12) hour = 0;
+  if ((period == 'م' || period == 'ظ') && hour != 12) hour += 12;
+  return '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
+}
+
+/// The booking form offers slots like "٨:٠٠ م – ١:٠٠ ص"; the API wants two
+/// times. An end earlier than the start means the event runs past midnight,
+/// which the server stores as-is and treats as next-day.
+({String start, String end}) _parseTimeRange(String? raw) {
+  const fallback = (start: '18:00', end: '23:00');
+  if (raw == null || raw.trim().isEmpty) return fallback;
+  final parts = raw.split(RegExp(r'[–—\-]'));
+  if (parts.length != 2) return fallback;
+  final start = _parseSlotTime(parts[0].trim());
+  final end = _parseSlotTime(parts[1].trim());
+  if (start == null || end == null) return fallback;
+  return (start: start, end: end);
+}
+
 class RemoteBookingsRepository implements BookingsRepository {
   final Dio _dio;
 
@@ -607,6 +661,22 @@ class RemoteBookingsRepository implements BookingsRepository {
           .replaceRange(
             markerIndex,
             markerEnd < 0 ? notes.length : markerEnd + 1,
+            '',
+          )
+          .trim();
+    }
+    final eventMarkerIndex = visibleNotes.indexOf(_eventLabelMarker);
+    if (eventMarkerIndex >= 0) {
+      final eventMarkerEnd = visibleNotes.indexOf('\n', eventMarkerIndex);
+      final label = visibleNotes
+          .substring(eventMarkerIndex + _eventLabelMarker.length,
+              eventMarkerEnd < 0 ? null : eventMarkerEnd)
+          .trim();
+      if (label.isNotEmpty) eventTypeArabic = label;
+      visibleNotes = visibleNotes
+          .replaceRange(
+            eventMarkerIndex,
+            eventMarkerEnd < 0 ? visibleNotes.length : eventMarkerEnd + 1,
             '',
           )
           .trim();
@@ -780,17 +850,20 @@ class RemoteBookingsRepository implements BookingsRepository {
         if (booking.services.isNotEmpty)
           '__QA3ATY_SERVICES__:${jsonEncode(booking.services.map((service) => service.toJson()).toList())}',
         if (booking.eventNotes?.isNotEmpty == true) booking.eventNotes!,
+        if (_eventTypeCode(booking.eventType) == 'other')
+          '$_eventLabelMarker${booking.eventType}',
       ].join('\n');
+      final timeRange = _parseTimeRange(booking.timeRange);
       final response = await _dio.post(
         '/bookings',
         data: {
           'hall_id': booking.hallId,
           'customer_id': booking.customerId,
           'event_name': '${booking.eventType} ${booking.customerName}',
-          'event_type': 'wedding',
+          'event_type': _eventTypeCode(booking.eventType),
           'event_date': dateStr,
-          'start_time': '18:00',
-          'end_time': '23:00',
+          'start_time': timeRange.start,
+          'end_time': timeRange.end,
           'total_price': booking.totalAmount.toDouble(),
           'advance_payment': booking.paidAmount.toDouble(),
           'status': 'confirmed',

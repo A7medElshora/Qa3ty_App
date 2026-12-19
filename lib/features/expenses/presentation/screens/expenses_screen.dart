@@ -185,35 +185,38 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
         borderRadius: BorderRadius.circular(18),
         boxShadow: AppColors.cardShadow,
       ),
-      child: ListTile(
-        contentPadding: const EdgeInsets.all(16),
-        title: Text(exp.title, style: AppTextStyles.cardTitle),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 4),
-            Text(
-              '${exp.hallName} · ${AppFormatters.formatDayMonth(exp.date)}',
-              style: AppTextStyles.muted,
+      child: Material(
+          type: MaterialType.transparency,
+          child: ListTile(
+            contentPadding: const EdgeInsets.all(16),
+            title: Text(exp.title, style: AppTextStyles.cardTitle),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 4),
+                Text(
+                  '${exp.hallName} · ${AppFormatters.formatDayMonth(exp.date)}',
+                  style: AppTextStyles.muted,
+                ),
+                if (exp.note != null) ...[
+                  const SizedBox(height: 2),
+                  Text(exp.note!,
+                      style: const TextStyle(
+                          fontSize: 11, color: AppColors.muted)),
+                ],
+              ],
             ),
-            if (exp.note != null) ...[
-              const SizedBox(height: 2),
-              Text(exp.note!,
-                  style: const TextStyle(fontSize: 11, color: AppColors.muted)),
-            ],
-          ],
-        ),
-        trailing: Text(
-          AppFormatters.formatMoney(exp.amount),
-          style: const TextStyle(
-            fontFamily: AppTextStyles.fontFamily,
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-            color: AppColors.red,
-          ),
-        ),
-        onTap: () => _showExpenseDetails(context, exp),
-      ),
+            trailing: Text(
+              AppFormatters.formatMoney(exp.amount),
+              style: const TextStyle(
+                fontFamily: AppTextStyles.fontFamily,
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: AppColors.red,
+              ),
+            ),
+            onTap: () => _showExpenseDetails(context, exp),
+          )),
     );
   }
 

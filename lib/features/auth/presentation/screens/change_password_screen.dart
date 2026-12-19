@@ -90,7 +90,6 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                   subtitle: 'تحديث كلمة المرور الخاصة بحساب الإدارة',
                 ),
                 verticalSpace(20),
-
                 Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
@@ -110,13 +109,18 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                         prefixIcon: const Icon(LucideIcons.lock, size: 18),
                         suffixIcon: IconButton(
                           icon: Icon(
-                            _obscureCurrent ? LucideIcons.eyeOff : LucideIcons.eye,
+                            _obscureCurrent
+                                ? LucideIcons.eyeOff
+                                : LucideIcons.eye,
                             size: 18,
                             color: AppColors.muted,
                           ),
-                          onPressed: () => setState(() => _obscureCurrent = !_obscureCurrent),
+                          onPressed: () => setState(
+                              () => _obscureCurrent = !_obscureCurrent),
                         ),
-                        validator: (val) => val == null || val.isEmpty ? 'يرجى إدخال كلمة المرور الحالية' : null,
+                        validator: (val) => val == null || val.isEmpty
+                            ? 'يرجى إدخال كلمة المرور الحالية'
+                            : null,
                       ),
                       verticalSpace(16),
 
@@ -133,7 +137,8 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                             size: 18,
                             color: AppColors.muted,
                           ),
-                          onPressed: () => setState(() => _obscureNew = !_obscureNew),
+                          onPressed: () =>
+                              setState(() => _obscureNew = !_obscureNew),
                         ),
                         validator: (val) {
                           if (val == null || val.length < 12) {
@@ -153,11 +158,14 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                         prefixIcon: const Icon(LucideIcons.keyRound, size: 18),
                         suffixIcon: IconButton(
                           icon: Icon(
-                            _obscureConfirm ? LucideIcons.eyeOff : LucideIcons.eye,
+                            _obscureConfirm
+                                ? LucideIcons.eyeOff
+                                : LucideIcons.eye,
                             size: 18,
                             color: AppColors.muted,
                           ),
-                          onPressed: () => setState(() => _obscureConfirm = !_obscureConfirm),
+                          onPressed: () => setState(
+                              () => _obscureConfirm = !_obscureConfirm),
                         ),
                         validator: (val) {
                           if (val != _newController.text) {

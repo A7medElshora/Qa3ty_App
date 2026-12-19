@@ -36,7 +36,8 @@ class AppHeader extends StatelessWidget {
                 if (showBackButton) ...[
                   CircleIconButton.white(
                     icon: const Icon(
-                      LucideIcons.arrowRight, // In RTL, pointing right goes back!
+                      LucideIcons
+                          .arrowRight, // In RTL, pointing right goes back!
                       size: 20,
                       color: AppColors.ink,
                     ),

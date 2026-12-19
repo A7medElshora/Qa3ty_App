@@ -43,7 +43,8 @@ abstract class ApiService {
   Future<dynamic> getHallDetails(@Path('path') String path);
 
   @PUT('{path}')
-  Future<dynamic> updateHall(@Path('path') String path, @Body() Map<String, dynamic> body);
+  Future<dynamic> updateHall(
+      @Path('path') String path, @Body() Map<String, dynamic> body);
 
   @DELETE('{path}')
   Future<dynamic> deleteHall(@Path('path') String path);
@@ -56,7 +57,8 @@ abstract class ApiService {
   Future<dynamic> createCustomer(@Body() Map<String, dynamic> body);
 
   @PUT('{path}')
-  Future<dynamic> updateCustomer(@Path('path') String path, @Body() Map<String, dynamic> body);
+  Future<dynamic> updateCustomer(
+      @Path('path') String path, @Body() Map<String, dynamic> body);
 
   @DELETE('{path}')
   Future<dynamic> deleteCustomer(@Path('path') String path);
@@ -99,7 +101,8 @@ abstract class ApiService {
   Future<dynamic> createInventoryItem(@Body() Map<String, dynamic> body);
 
   @GET(ApiConstants.inventoryMovements)
-  Future<dynamic> getInventoryMovements(@Queries() Map<String, dynamic>? queries);
+  Future<dynamic> getInventoryMovements(
+      @Queries() Map<String, dynamic>? queries);
 
   @POST(ApiConstants.inventoryMovements)
   Future<dynamic> recordInventoryMovement(@Body() Map<String, dynamic> body);

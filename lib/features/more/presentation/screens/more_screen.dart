@@ -94,22 +94,27 @@ class MoreScreen extends StatelessWidget {
                       borderRadius: BorderRadius.circular(16),
                       boxShadow: AppColors.cardShadow,
                     ),
-                    child: ListTile(
-                      onTap: () => context.push(item.route),
-                      leading: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: AppColors.background,
-                          borderRadius: BorderRadius.circular(12),
+                    // ListTile needs its own Material inside a decorated card.
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: ListTile(
+                        onTap: () => context.push(item.route),
+                        leading: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: AppColors.background,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(item.icon,
+                              size: 20, color: AppColors.primary),
                         ),
-                        child:
-                            Icon(item.icon, size: 20, color: AppColors.primary),
+                        title: Text(item.title, style: AppTextStyles.cardTitle),
+                        subtitle:
+                            Text(item.subtitle, style: AppTextStyles.muted),
+                        trailing: const Icon(LucideIcons.arrowLeft,
+                            size: 16, color: AppColors.muted),
                       ),
-                      title: Text(item.title, style: AppTextStyles.cardTitle),
-                      subtitle: Text(item.subtitle, style: AppTextStyles.muted),
-                      trailing: const Icon(LucideIcons.arrowLeft,
-                          size: 16, color: AppColors.muted),
                     ),
                   );
                 },

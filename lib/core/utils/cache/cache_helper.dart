@@ -63,7 +63,8 @@ class CacheHelper {
     required String key,
     required String value,
   }) async {
-    debugPrint('flutterSecureStorage setSecureStorge with key : $key and value : $value');
+    debugPrint(
+        'flutterSecureStorage setSecureStorge with key : $key and value : $value');
     const flutterSecureStorage = FlutterSecureStorage();
     await flutterSecureStorage.write(key: key, value: value);
   }
@@ -72,7 +73,6 @@ class CacheHelper {
   static Future<String?> getSecureStorge({
     required String key,
   }) async {
-    
     const flutterSecureStorage = FlutterSecureStorage();
     return await flutterSecureStorage.read(key: key) ?? '';
   }

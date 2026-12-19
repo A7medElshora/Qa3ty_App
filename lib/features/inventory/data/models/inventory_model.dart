@@ -18,6 +18,10 @@ class StockMovement {
   final DateTime date;
   final String? reason;
 
+  /// Unit cost of the item at the time of the movement. The API requires it on
+  /// every movement, so the form passes the item's own cost.
+  final int? unitCost;
+
   const StockMovement({
     required this.id,
     required this.itemId,
@@ -26,8 +30,14 @@ class StockMovement {
     required this.quantity,
     required this.date,
     this.reason,
+    this.unitCost,
   });
 }
+
+/// The server only knows purchase, consumption, waste and adjustment. `issue`
+/// is a local label for stock going out, so it is sent as consumption.
+String _serverMovementType(MovementType type) =>
+    type == MovementType.issue ? 'consumption' : type.name;
 
 class InventoryItem {
   final String id;
@@ -204,6 +214,7 @@ class RemoteInventoryRepository implements InventoryRepository {
               itemName: item.name,
               type: MovementType.purchase,
               quantity: item.quantity,
+              unitCost: item.unitCost,
               date: DateTime.now(),
               reason: 'رصيد افتتاحي',
             ),
@@ -267,8 +278,9 @@ class RemoteInventoryRepository implements InventoryRepository {
         '/inventory/movements',
         data: {
           'inventory_item_id': movement.itemId,
-          'movement_type': movement.type.name,
+          'movement_type': _serverMovementType(movement.type),
           'quantity': movement.quantity,
+          'unit_cost': (movement.unitCost ?? 0).toDouble(),
           'notes': notes?.isNotEmpty == true ? notes : 'شراء توريد',
         },
       );

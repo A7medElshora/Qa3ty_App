@@ -13,4 +13,5 @@ SliverToBoxAdapter sliverHorizontalSpace(num width) => SliverToBoxAdapter(
     );
 
 // Alias
-SliverToBoxAdapter sliverHorzintoalSpace(num width) => sliverHorizontalSpace(width);
+SliverToBoxAdapter sliverHorzintoalSpace(num width) =>
+    sliverHorizontalSpace(width);

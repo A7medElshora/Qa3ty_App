@@ -68,7 +68,8 @@ class StatusChip extends StatelessWidget {
     this.onTap,
   });
 
-  factory StatusChip.fromStatus(BookingServiceStatus status, {VoidCallback? onTap}) {
+  factory StatusChip.fromStatus(BookingServiceStatus status,
+      {VoidCallback? onTap}) {
     switch (status) {
       case BookingServiceStatus.booked:
         return StatusChip(
