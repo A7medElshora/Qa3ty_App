@@ -10,6 +10,7 @@ class DioFactory {
   static Dio? _dio;
   static SessionExpiredCallback? _onSessionExpired;
   static SubscriptionExpiredCallback? _onSubscriptionExpired;
+  static AccountSuspendedCallback? _onAccountSuspended;
 
   static void setSessionExpiredCallback(SessionExpiredCallback callback) {
     _onSessionExpired = callback;
@@ -19,6 +20,10 @@ class DioFactory {
     SubscriptionExpiredCallback callback,
   ) {
     _onSubscriptionExpired = callback;
+  }
+
+  static void setAccountSuspendedCallback(AccountSuspendedCallback callback) {
+    _onAccountSuspended = callback;
   }
 
   static Dio getDio({TokenStorage? tokenStorage}) {
@@ -47,6 +52,7 @@ class DioFactory {
           onSessionExpired: () => _onSessionExpired?.call(),
           onSubscriptionExpired: (message) =>
               _onSubscriptionExpired?.call(message),
+          onAccountSuspended: (message) => _onAccountSuspended?.call(message),
         ),
       );
 

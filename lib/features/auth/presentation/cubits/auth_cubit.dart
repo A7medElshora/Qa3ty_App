@@ -128,6 +128,10 @@ class AuthCubit extends Cubit<AuthState> {
         'انتهت صلاحية الجلسة، يرجى تسجيل الدخول مجدداً.'));
   }
 
+  void onAccountSuspended(String message) {
+    emit(AccountSuspendedState(message: message));
+  }
+
   void onSubscriptionExpired(String message) {
     emit(SubscriptionExpiredState(message: message));
   }

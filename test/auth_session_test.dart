@@ -218,6 +218,33 @@ void main() {
     expect(apiAdapter.authMeRequests, 1);
     expect(await storage.getAccessToken(), 'new-access');
   });
+
+  test('a suspended account during refresh keeps the session and is reported',
+      () async {
+    final storage = _MemoryTokenStorage()
+      ..accessToken = 'expired-access'
+      ..refreshToken = 'valid-refresh';
+    final dio = Dio(BaseOptions(baseUrl: 'https://test.example'))
+      ..httpClientAdapter = _UnauthorizedApiAdapter();
+    String? suspendedMessage;
+    dio.interceptors.add(
+      AuthInterceptor(
+        tokenStorage: storage,
+        dio: dio,
+        onAccountSuspended: (message) => suspendedMessage = message,
+        refreshDioFactory: (options) =>
+            Dio(options)..httpClientAdapter = _SuspendedRefreshAdapter(),
+      ),
+    );
+
+    await expectLater(dio.get('/auth/me'), throwsA(isA<DioException>()));
+
+    expect(suspendedMessage, 'الحساب موقوف.');
+    // Being suspended is not an expired session: the saved login stays so the
+    // app can show the suspended screen instead of a login form.
+    expect(await storage.getAccessToken(), 'expired-access');
+    expect(await storage.getRefreshToken(), 'valid-refresh');
+  });
 }
 
 class _MemoryTokenStorage implements TokenStorage {
@@ -539,6 +566,26 @@ class _ValidationRefreshAdapter implements HttpClientAdapter {
     return ResponseBody.fromString(
       '{"success":false,"error":{"code":"validation_error","message":"String must contain at least 20 character(s)"}}',
       400,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+class _SuspendedRefreshAdapter implements HttpClientAdapter {
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    return ResponseBody.fromString(
+      '{"success":false,"error":{"code":"account_suspended","message":"الحساب موقوف."}}',
+      403,
       headers: {
         Headers.contentTypeHeader: [Headers.jsonContentType],
       },

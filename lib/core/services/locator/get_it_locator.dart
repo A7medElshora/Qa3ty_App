@@ -41,6 +41,9 @@ class ServicesLocator {
     DioFactory.setSubscriptionExpiredCallback((message) {
       authCubit.onSubscriptionExpired(message);
     });
+    DioFactory.setAccountSuspendedCallback((message) {
+      authCubit.onAccountSuspended(message);
+    });
 
     // intro app
     locator.registerLazySingleton<IntroAppCubit>(IntroAppCubit.new);

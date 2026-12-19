@@ -5,12 +5,14 @@ import 'package:qa3ty_app/core/networking/token_storage.dart';
 
 typedef SessionExpiredCallback = void Function();
 typedef SubscriptionExpiredCallback = void Function(String message);
+typedef AccountSuspendedCallback = void Function(String message);
 
 enum _TokenRefreshResult {
   refreshed,
   failed,
   unavailable,
   subscriptionExpired,
+  accountSuspended,
 }
 
 typedef RefreshDioFactory = Dio Function(BaseOptions options);
@@ -20,6 +22,7 @@ class AuthInterceptor extends QueuedInterceptor {
   final Dio dio;
   final SessionExpiredCallback? onSessionExpired;
   final SubscriptionExpiredCallback? onSubscriptionExpired;
+  final AccountSuspendedCallback? onAccountSuspended;
   final RefreshDioFactory _refreshDioFactory;
 
   AuthInterceptor({
@@ -27,6 +30,7 @@ class AuthInterceptor extends QueuedInterceptor {
     required this.dio,
     this.onSessionExpired,
     this.onSubscriptionExpired,
+    this.onAccountSuspended,
     RefreshDioFactory? refreshDioFactory,
   }) : _refreshDioFactory = refreshDioFactory ?? _createRefreshDio;
 
@@ -63,6 +67,17 @@ class AuthInterceptor extends QueuedInterceptor {
       // was still perfectly valid.
       if (await _accessTokenNeedsRefresh()) {
         final result = await _refreshSingleFlight();
+        if (result == _TokenRefreshResult.accountSuspended ||
+            result == _TokenRefreshResult.subscriptionExpired) {
+          return handler.reject(
+            DioException(
+              requestOptions: options,
+              type: DioExceptionType.badResponse,
+              error: 'account_blocked',
+              message: 'الحساب غير متاح.',
+            ),
+          );
+        }
         if (result == _TokenRefreshResult.failed) {
           await tokenStorage.clearAll();
           onSessionExpired?.call();
@@ -105,8 +120,9 @@ class AuthInterceptor extends QueuedInterceptor {
       if (!completer.isCompleted) completer.complete(result);
       if (identical(_refreshCompleter, completer)) _refreshCompleter = null;
     }).catchError((_) {
-      if (!completer.isCompleted)
+      if (!completer.isCompleted) {
         completer.complete(_TokenRefreshResult.failed);
+      }
       if (identical(_refreshCompleter, completer)) _refreshCompleter = null;
     });
     return completer.future;
@@ -144,6 +160,11 @@ class AuthInterceptor extends QueuedInterceptor {
           }
           return handler.next(err);
         }
+      } else if (refreshResult == _TokenRefreshResult.accountSuspended ||
+          refreshResult == _TokenRefreshResult.subscriptionExpired) {
+        // The session is blocked by the tenant or the subscription, not
+        // expired: keep the tokens and let the blocked screen speak.
+        return handler.next(err);
       } else if (refreshResult == _TokenRefreshResult.failed) {
         // Refresh failed: clear storage and notify AuthCubit
         await tokenStorage.clearAll();
@@ -191,6 +212,11 @@ class AuthInterceptor extends QueuedInterceptor {
         onSubscriptionExpired?.call(expiredMessage);
         return _TokenRefreshResult.subscriptionExpired;
       }
+      final suspendedMessage = _accountSuspendedMessage(response.data);
+      if (suspendedMessage != null) {
+        onAccountSuspended?.call(suspendedMessage);
+        return _TokenRefreshResult.accountSuspended;
+      }
 
       if (response.statusCode == 200 && response.data is Map<String, dynamic>) {
         final data = response.data as Map<String, dynamic>;
@@ -221,6 +247,11 @@ class AuthInterceptor extends QueuedInterceptor {
         onSubscriptionExpired?.call(expiredMessage);
         return _TokenRefreshResult.subscriptionExpired;
       }
+      final suspendedMessage = _accountSuspendedMessage(error.response?.data);
+      if (suspendedMessage != null) {
+        onAccountSuspended?.call(suspendedMessage);
+        return _TokenRefreshResult.accountSuspended;
+      }
       final responseData = error.response?.data;
       final errorData =
           responseData is Map<String, dynamic> ? responseData['error'] : null;
@@ -240,6 +271,16 @@ class AuthInterceptor extends QueuedInterceptor {
     // A 200 the app cannot read is a server problem, not a bad session: keep the
     // tokens and let the next attempt try again instead of signing the user out.
     return _TokenRefreshResult.unavailable;
+  }
+
+  String? _accountSuspendedMessage(dynamic responseData) {
+    if (responseData is! Map<String, dynamic>) return null;
+    final error = responseData['error'];
+    if (error is! Map<String, dynamic> ||
+        error['code']?.toString() != 'account_suspended') {
+      return null;
+    }
+    return error['message']?.toString() ?? 'الحساب موقوف.';
   }
 
   String? _subscriptionExpiredMessage(dynamic responseData) {
