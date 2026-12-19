@@ -145,6 +145,52 @@ void main() {
     expect(adapter.requestUri, '/bookings/$_bookingUuid/payments');
   });
 
+  test('booking carries its deposit as advance_payment, not as a second payment',
+      () async {
+    // The API records the deposit itself from advance_payment when the booking
+    // is inserted (trigger initial_advance_payment). The app must not post the
+    // same money again, so the deposit only ever travels in this field.
+    final adapter = _JsonResponseAdapter(
+      '{"success":true,"data":{"id":"$_bookingUuid"}}',
+    );
+    final repository = RemoteBookingsRepository(
+      Dio(BaseOptions(baseUrl: 'https://test.example'))
+        ..httpClientAdapter = adapter,
+    );
+    final booking = Booking(
+      id: 1003,
+      hallId: _hallId,
+      hallName: 'قاعة الاختبار',
+      customerId: _customerId,
+      customerName: 'محمد',
+      customerPhone: '01000000000',
+      eventType: 'حفل زفاف',
+      eventDate: DateTime(2026, 12, 24),
+      timeRange: '٦:٠٠ م – ١١:٠٠ م',
+      seatsCount: 300,
+      hallPrice: 40000,
+      services: const [],
+      payments: [
+        LedgerEntry(
+          id: 'dep_1003',
+          bookingId: '1003',
+          type: 'deposit',
+          amount: 10000,
+          date: DateTime(2026, 11, 20),
+          paymentMethod: 'نقداً',
+          receiverName: 'أحمد',
+        ),
+      ],
+    );
+
+    await repository.addBooking(booking);
+
+    final payload = jsonDecode(adapter.requestBody!) as Map<String, dynamic>;
+    expect(payload['advance_payment'], 10000.0);
+    expect(payload['total_price'], 40000.0);
+    expect(adapter.requestUri, '/bookings');
+  });
+
   test('booking sends empty notes as a string when none were entered',
       () async {
     final adapter = _JsonResponseAdapter(

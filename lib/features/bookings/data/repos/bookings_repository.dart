@@ -476,6 +476,19 @@ class MockBookingsRepository implements BookingsRepository {
   }
 }
 
+/// Arabic label for the payment methods the API returns. `other` is what the
+/// server uses for the deposit it records itself when a booking is created.
+String _paymentMethodLabel(Object? raw) {
+  switch (raw?.toString()) {
+    case 'cash':
+      return 'نقداً';
+    case 'bank_transfer':
+      return 'تحويل بنكي';
+    default:
+      return 'أخرى';
+  }
+}
+
 class RemoteBookingsRepository implements BookingsRepository {
   final Dio _dio;
 
@@ -709,8 +722,7 @@ class RemoteBookingsRepository implements BookingsRepository {
                   type: p['payment_method'] == 'cash' ? 'deposit' : 'payment',
                   amount: amount,
                   date: date,
-                  paymentMethod:
-                      p['payment_method'] == 'cash' ? 'نقداً' : 'تحويل بنكي',
+                  paymentMethod: _paymentMethodLabel(p['payment_method']),
                   receiverName: 'الإدارة',
                   note: p['notes']?.toString(),
                 );

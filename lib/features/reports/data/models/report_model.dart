@@ -11,6 +11,12 @@ class FinancialSummary {
   final int totalStockPurchases;
   final int totalStockWaste;
 
+  /// Net profit as the server computes it (`net_profit` in the profit-loss
+  /// payload): contracted revenue minus operating expenses, wages, drinks/cake
+  /// consumption, inventory consumption and الهالك. Null only when the API did
+  /// not send the figure, in which case the local estimate below is used.
+  final int? reportedNetProfit;
+
   const FinancialSummary({
     required this.totalRevenue,
     required this.totalCollected,
@@ -19,10 +25,12 @@ class FinancialSummary {
     required this.totalWages,
     required this.totalStockPurchases,
     required this.totalStockWaste,
+    this.reportedNetProfit,
   });
 
   int get netProfit =>
-      totalCollected - (totalExpenses + totalWages + totalStockPurchases);
+      reportedNetProfit ??
+      (totalCollected - (totalExpenses + totalWages + totalStockPurchases));
 }
 
 class HallComparison {
@@ -37,13 +45,48 @@ class HallComparison {
   });
 }
 
+/// The date window a report period resolves to. Shared by the summary and the
+/// hall comparison so both always describe the same period.
+class ReportRange {
+  final DateTime start;
+  final DateTime end;
+
+  const ReportRange(this.start, this.end);
+
+  String get startDate => start.toIso8601String().substring(0, 10);
+  String get endDate => end.toIso8601String().substring(0, 10);
+}
+
+ReportRange resolveReportRange({
+  required String period,
+  DateTime? startDate,
+  DateTime? endDate,
+}) {
+  final now = DateTime.now();
+  final start = period == 'مخصص'
+      ? (startDate ?? DateTime(now.year, now.month, 1))
+      : period == 'سنة'
+          ? DateTime(now.year, 1, 1)
+          : DateTime(now.year, now.month, 1);
+  final end = period == 'مخصص'
+      ? (endDate ?? DateTime(now.year, now.month + 1, 0))
+      : period == 'سنة'
+          ? DateTime(now.year, 12, 31)
+          : DateTime(now.year, now.month + 1, 0);
+  return ReportRange(start, end);
+}
+
 abstract class ReportsRepository {
   Future<FinancialSummary> getSummary({
     required String period,
     DateTime? startDate,
     DateTime? endDate,
   });
-  Future<List<HallComparison>> getHallsComparison();
+  Future<List<HallComparison>> getHallsComparison({
+    required String period,
+    DateTime? startDate,
+    DateTime? endDate,
+  });
 }
 
 class RemoteReportsRepository implements ReportsRepository {
@@ -58,19 +101,13 @@ class RemoteReportsRepository implements ReportsRepository {
     DateTime? endDate,
   }) async {
     try {
-      final now = DateTime.now();
-      final start = period == 'مخصص'
-          ? (startDate ?? DateTime(now.year, now.month, 1))
-          : period == 'سنة'
-              ? DateTime(now.year, 1, 1)
-              : DateTime(now.year, now.month, 1);
-      final end = period == 'مخصص'
-          ? (endDate ?? DateTime(now.year, now.month + 1, 0))
-          : period == 'سنة'
-              ? DateTime(now.year, 12, 31)
-              : DateTime(now.year, now.month + 1, 0);
-      final startDateString = start.toIso8601String().substring(0, 10);
-      final endDateString = end.toIso8601String().substring(0, 10);
+      final range = resolveReportRange(
+        period: period,
+        startDate: startDate,
+        endDate: endDate,
+      );
+      final startDateString = range.startDate;
+      final endDateString = range.endDate;
 
       // Try GET /reports/profit-loss first
       Response response;
@@ -121,6 +158,7 @@ class RemoteReportsRepository implements ReportsRepository {
                 fin['total_stock_waste'] ??
                 0) as num)
             .round(),
+        reportedNetProfit: (fin['net_profit'] as num?)?.round(),
       );
     } on DioException catch (e) {
       throw ApiException.fromDioError(e);
@@ -128,11 +166,20 @@ class RemoteReportsRepository implements ReportsRepository {
   }
 
   @override
-  Future<List<HallComparison>> getHallsComparison() async {
+  Future<List<HallComparison>> getHallsComparison({
+    required String period,
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async {
     try {
+      final range = resolveReportRange(
+        period: period,
+        startDate: startDate,
+        endDate: endDate,
+      );
       final hallsResponse = await _dio.get('/halls');
       final halls = _extractItems(hallsResponse.data);
-      final bookings = await _getAllBookingItems();
+      final bookings = await _getAllBookingItems(range);
       final revenueByHall = <String, int>{};
       final bookingsByHall = <String, int>{};
 
@@ -170,7 +217,9 @@ class RemoteReportsRepository implements ReportsRepository {
     }
   }
 
-  Future<List<Map<String, dynamic>>> _getAllBookingItems() async {
+  Future<List<Map<String, dynamic>>> _getAllBookingItems(
+    ReportRange range,
+  ) async {
     const pageSize = 100;
     final bookings = <Map<String, dynamic>>[];
     var offset = 0;
@@ -178,7 +227,12 @@ class RemoteReportsRepository implements ReportsRepository {
     while (true) {
       final response = await _dio.get(
         '/bookings',
-        queryParameters: {'limit': pageSize, 'offset': offset},
+        queryParameters: {
+          'limit': pageSize,
+          'offset': offset,
+          'start_date': range.startDate,
+          'end_date': range.endDate,
+        },
       );
       final data = response.data;
       final page = data is Map<String, dynamic> ? data['data'] : null;
@@ -249,7 +303,11 @@ class MockReportsRepository implements ReportsRepository {
   }
 
   @override
-  Future<List<HallComparison>> getHallsComparison() async {
+  Future<List<HallComparison>> getHallsComparison({
+    required String period,
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async {
     await Future.delayed(const Duration(milliseconds: 50));
     return const [
       HallComparison(

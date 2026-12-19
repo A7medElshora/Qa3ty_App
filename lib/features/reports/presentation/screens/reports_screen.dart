@@ -52,8 +52,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
         startDate: _selectedPeriod == 'مخصص' ? _customStartDate : null,
         endDate: _selectedPeriod == 'مخصص' ? _customEndDate : null,
       );
-      final comparisons =
-          await ServicesLocator.reportsRepo.getHallsComparison();
+      final comparisons = await ServicesLocator.reportsRepo.getHallsComparison(
+        period: _selectedPeriod,
+        startDate: _selectedPeriod == 'مخصص' ? _customStartDate : null,
+        endDate: _selectedPeriod == 'مخصص' ? _customEndDate : null,
+      );
       if (!mounted) return;
       setState(() {
         _summary = summary;

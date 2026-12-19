@@ -45,7 +45,7 @@ void main() {
         ..httpClientAdapter = _HallComparisonAdapter(),
     );
 
-    final comparisons = await repository.getHallsComparison();
+    final comparisons = await repository.getHallsComparison(period: 'شهر');
 
     expect(comparisons, hasLength(2));
     expect(comparisons[0].revenue, 80000);

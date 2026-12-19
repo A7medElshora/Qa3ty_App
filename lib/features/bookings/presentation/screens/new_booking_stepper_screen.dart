@@ -790,7 +790,6 @@ class _NewBookingStepperScreenState extends State<NewBookingStepperScreen> {
       // Final confirmation & save
       setState(() => _isLoading = true);
       final bookingId = 1000 + DateTime.now().millisecondsSinceEpoch % 9000;
-      var bookingCreated = false;
 
       final servicesList = _selectedServices.entries.map((e) {
         return ServiceItem(
@@ -849,18 +848,11 @@ class _NewBookingStepperScreenState extends State<NewBookingStepperScreen> {
           ],
         );
 
-        final savedBookingId =
-            await ServicesLocator.bookingsRepo.addBooking(booking);
-        bookingCreated = true;
-        if (_depositAmount > 0) {
-          await ServicesLocator.bookingsRepo.addPayment(
-            bookingId: savedBookingId,
-            amount: _depositAmount,
-            paymentMethod: _paymentMethod,
-            receiverName: 'أحمد',
-            note: 'عربون الحجز الأولي',
-          );
-        }
+        // The API already records the deposit from `advance_payment` when the
+        // booking is inserted (trigger `initial_advance_payment`), so it must
+        // not be posted again here. Posting it twice doubled every deposit and
+        // halved the remaining balance on the booking.
+        await ServicesLocator.bookingsRepo.addBooking(booking);
         ServicesLocator.calendarRepo.invalidateCache(hallId: _selectedHallId);
 
         if (mounted) {
@@ -872,20 +864,11 @@ class _NewBookingStepperScreenState extends State<NewBookingStepperScreen> {
           );
         }
       } catch (error) {
-        if (bookingCreated) {
-          ServicesLocator.calendarRepo.invalidateCache(hallId: _selectedHallId);
-        }
         if (mounted) {
           final errorMessage =
               error is ApiException ? error.message : error.toString();
-          final message = bookingCreated
-              ? 'تم حفظ الحجز، لكن تعذر تسجيل العربون. لا تُعد إنشاء الحجز؛ سجّل الدفعة من تفاصيله. $errorMessage'
-              : 'تعذر إنشاء الحجز: $errorMessage';
-          if (bookingCreated) {
-            context.pop(true);
-          }
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(message)),
+            SnackBar(content: Text('تعذر إنشاء الحجز: $errorMessage')),
           );
         }
       } finally {
