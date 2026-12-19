@@ -17,6 +17,7 @@ import 'package:qa3ty_app/core/utils/widgets/key_value_row.dart';
 import 'package:qa3ty_app/core/utils/widgets/state_widgets.dart';
 import '../../data/report_export.dart';
 import '../../data/models/report_model.dart';
+import 'package:qa3ty_app/core/utils/mixins/refresh_on_visible.dart';
 
 class ReportsScreen extends StatefulWidget {
   const ReportsScreen({super.key});
@@ -25,7 +26,11 @@ class ReportsScreen extends StatefulWidget {
   State<ReportsScreen> createState() => _ReportsScreenState();
 }
 
-class _ReportsScreenState extends State<ReportsScreen> {
+class _ReportsScreenState extends State<ReportsScreen>
+    with RefreshOnVisible<ReportsScreen> {
+  @override
+  Future<void> onScreenVisible() => _fetchReports();
+
   String _selectedPeriod = 'شهر';
   FinancialSummary? _summary;
   List<HallComparison> _comparisons = [];

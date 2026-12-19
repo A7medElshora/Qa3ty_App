@@ -206,7 +206,7 @@ class RemoteWorkersRepository implements WorkersRepository {
           final wageType =
               salaryType == 'daily' ? WageType.daily : WageType.monthly;
           final wageRate = (wageType == WageType.daily
-                  ? (item['daily_rate'] ?? 0)
+                  ? (item['daily_wage'] ?? item['daily_rate'] ?? 0)
                   : (item['fixed_salary'] ?? 0) as num)
               .round();
           final workerId = item['id']?.toString() ?? '';
@@ -251,7 +251,7 @@ class RemoteWorkersRepository implements WorkersRepository {
           'job_title': worker.role,
           'salary_type': worker.wageType == WageType.daily ? 'daily' : 'fixed',
           if (worker.wageType == WageType.daily)
-            'daily_rate': worker.wageRate.toDouble(),
+            'daily_wage': worker.wageRate.toDouble(),
           if (worker.wageType == WageType.monthly)
             'fixed_salary': worker.wageRate.toDouble(),
           'joining_date': DateTime.now().toIso8601String().substring(0, 10),
@@ -273,7 +273,7 @@ class RemoteWorkersRepository implements WorkersRepository {
           'job_title': worker.role,
           'salary_type': worker.wageType == WageType.daily ? 'daily' : 'fixed',
           if (worker.wageType == WageType.daily)
-            'daily_rate': worker.wageRate.toDouble(),
+            'daily_wage': worker.wageRate.toDouble(),
           if (worker.wageType == WageType.monthly)
             'fixed_salary': worker.wageRate.toDouble(),
         },

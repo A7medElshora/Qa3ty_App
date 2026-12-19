@@ -12,6 +12,7 @@ import 'package:qa3ty_app/core/utils/widgets/chips.dart';
 import 'package:qa3ty_app/core/utils/widgets/day_circle.dart';
 import 'package:qa3ty_app/core/utils/widgets/state_widgets.dart';
 import 'package:qa3ty_app/features/auth/presentation/cubits/auth_cubit.dart';
+import 'package:qa3ty_app/core/utils/mixins/refresh_on_visible.dart';
 import '../cubits/halls_cubit.dart';
 import '../widgets/hall_card.dart';
 
@@ -20,7 +21,10 @@ class HallsHomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const _HallsHomeView();
+    return RefreshOnVisibleView(
+      onVisible: () => context.read<HallsCubit>().loadHalls(),
+      child: const _HallsHomeView(),
+    );
   }
 }
 

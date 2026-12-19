@@ -13,6 +13,7 @@ import 'package:qa3ty_app/core/utils/widgets/app_bottom_sheet.dart';
 import 'package:qa3ty_app/core/utils/widgets/app_buttons.dart';
 import 'package:qa3ty_app/core/utils/widgets/state_widgets.dart';
 import '../../data/models/customer_model.dart';
+import 'package:qa3ty_app/core/utils/mixins/refresh_on_visible.dart';
 
 class CustomersScreen extends StatefulWidget {
   const CustomersScreen({super.key});
@@ -21,7 +22,11 @@ class CustomersScreen extends StatefulWidget {
   State<CustomersScreen> createState() => _CustomersScreenState();
 }
 
-class _CustomersScreenState extends State<CustomersScreen> {
+class _CustomersScreenState extends State<CustomersScreen>
+    with RefreshOnVisible<CustomersScreen> {
+  @override
+  Future<void> onScreenVisible() => _fetchCustomers();
+
   final _searchController = TextEditingController();
   List<Customer> _customers = [];
   bool _isLoading = true;

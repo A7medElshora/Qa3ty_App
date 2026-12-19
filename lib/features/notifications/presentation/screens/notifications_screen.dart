@@ -8,6 +8,7 @@ import 'package:qa3ty_app/core/utils/constant/app_style.dart';
 import 'package:qa3ty_app/core/utils/widgets/app_header.dart';
 import 'package:qa3ty_app/core/utils/widgets/state_widgets.dart';
 import '../../data/models/notification_model.dart';
+import 'package:qa3ty_app/core/utils/mixins/refresh_on_visible.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -16,7 +17,11 @@ class NotificationsScreen extends StatefulWidget {
   State<NotificationsScreen> createState() => _NotificationsScreenState();
 }
 
-class _NotificationsScreenState extends State<NotificationsScreen> {
+class _NotificationsScreenState extends State<NotificationsScreen>
+    with RefreshOnVisible<NotificationsScreen> {
+  @override
+  Future<void> onScreenVisible() => _fetchNotifications();
+
   List<AppNotification> _notifications = [];
   bool _isLoading = true;
   bool _loadFailed = false;

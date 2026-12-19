@@ -12,6 +12,7 @@ import 'package:qa3ty_app/core/utils/widgets/app_text_field.dart';
 import 'package:qa3ty_app/core/utils/widgets/chips.dart';
 import 'package:qa3ty_app/core/utils/widgets/state_widgets.dart';
 import '../../data/models/booking_model.dart';
+import 'package:qa3ty_app/core/utils/mixins/refresh_on_visible.dart';
 
 class BookingsListScreen extends StatefulWidget {
   final String? initialFilter;
@@ -23,7 +24,10 @@ class BookingsListScreen extends StatefulWidget {
 }
 
 class _BookingsListScreenState extends State<BookingsListScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, RefreshOnVisible<BookingsListScreen> {
+  @override
+  Future<void> onScreenVisible() => _fetchBookings();
+
   late TabController _tabController;
   final _searchController = TextEditingController();
   List<Booking> _allBookings = [];

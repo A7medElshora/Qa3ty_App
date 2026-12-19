@@ -10,6 +10,7 @@ import 'package:qa3ty_app/core/utils/widgets/app_header.dart';
 import 'package:qa3ty_app/core/utils/widgets/state_widgets.dart';
 import 'package:qa3ty_app/features/auth/data/models/user_model.dart';
 import 'package:qa3ty_app/features/sub_accounts/data/models/sub_account_model.dart';
+import 'package:qa3ty_app/core/utils/mixins/refresh_on_visible.dart';
 
 class SubAccountsListScreen extends StatefulWidget {
   const SubAccountsListScreen({super.key});
@@ -18,7 +19,11 @@ class SubAccountsListScreen extends StatefulWidget {
   State<SubAccountsListScreen> createState() => _SubAccountsListScreenState();
 }
 
-class _SubAccountsListScreenState extends State<SubAccountsListScreen> {
+class _SubAccountsListScreenState extends State<SubAccountsListScreen>
+    with RefreshOnVisible<SubAccountsListScreen> {
+  @override
+  Future<void> onScreenVisible() => _loadAccounts();
+
   List<SubAccountModel> _accounts = [];
   final Set<String> _busyAccounts = {};
   bool _isLoading = true;

@@ -12,6 +12,7 @@ import 'package:qa3ty_app/core/utils/widgets/chips.dart';
 import 'package:qa3ty_app/core/utils/widgets/state_widgets.dart';
 import '../../data/models/expense_model.dart';
 import '../widgets/expense_receipt_preview.dart';
+import 'package:qa3ty_app/core/utils/mixins/refresh_on_visible.dart';
 
 class ExpensesScreen extends StatefulWidget {
   const ExpensesScreen({super.key});
@@ -20,7 +21,11 @@ class ExpensesScreen extends StatefulWidget {
   State<ExpensesScreen> createState() => _ExpensesScreenState();
 }
 
-class _ExpensesScreenState extends State<ExpensesScreen> {
+class _ExpensesScreenState extends State<ExpensesScreen>
+    with RefreshOnVisible<ExpensesScreen> {
+  @override
+  Future<void> onScreenVisible() => _fetchExpenses();
+
   List<Expense> _expenses = [];
   bool _isLoading = true;
   String? _loadError;

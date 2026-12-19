@@ -8,6 +8,7 @@ import 'package:qa3ty_app/core/utils/constant/app_style.dart';
 import 'package:qa3ty_app/core/utils/widgets/app_header.dart';
 import 'package:qa3ty_app/core/utils/widgets/state_widgets.dart';
 import 'package:qa3ty_app/features/bookings/data/models/booking_model.dart';
+import 'package:qa3ty_app/core/utils/mixins/refresh_on_visible.dart';
 
 class EventsCalendarScreen extends StatefulWidget {
   const EventsCalendarScreen({super.key});
@@ -16,7 +17,11 @@ class EventsCalendarScreen extends StatefulWidget {
   State<EventsCalendarScreen> createState() => _EventsCalendarScreenState();
 }
 
-class _EventsCalendarScreenState extends State<EventsCalendarScreen> {
+class _EventsCalendarScreenState extends State<EventsCalendarScreen>
+    with RefreshOnVisible<EventsCalendarScreen> {
+  @override
+  Future<void> onScreenVisible() => _loadEvents();
+
   List<Booking> _bookings = [];
   bool _isLoading = true;
   String? _errorMessage;

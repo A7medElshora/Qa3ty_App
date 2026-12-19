@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qa3ty_app/core/helpers/formatters.dart';
+import 'package:qa3ty_app/core/networking/api_exceptions.dart';
 import 'package:qa3ty_app/core/services/locator/get_it_locator.dart';
 import 'package:qa3ty_app/core/utils/constant/app_color.dart';
 import 'package:qa3ty_app/core/utils/constant/app_style.dart';
@@ -11,6 +12,7 @@ import 'package:qa3ty_app/core/utils/widgets/app_bottom_sheet.dart';
 import 'package:qa3ty_app/core/utils/widgets/app_text_field.dart';
 import 'package:qa3ty_app/core/utils/widgets/state_widgets.dart';
 import '../../data/models/worker_model.dart';
+import 'package:qa3ty_app/core/utils/mixins/refresh_on_visible.dart';
 
 class WorkersScreen extends StatefulWidget {
   const WorkersScreen({super.key});
@@ -19,7 +21,11 @@ class WorkersScreen extends StatefulWidget {
   State<WorkersScreen> createState() => _WorkersScreenState();
 }
 
-class _WorkersScreenState extends State<WorkersScreen> {
+class _WorkersScreenState extends State<WorkersScreen>
+    with RefreshOnVisible<WorkersScreen> {
+  @override
+  Future<void> onScreenVisible() => _fetchWorkers();
+
   List<Worker> _workers = [];
   bool _isLoading = true;
 
@@ -256,6 +262,8 @@ class _WorkersScreenState extends State<WorkersScreen> {
             AppPrimaryButton(
               text: 'حفظ العامل',
               onPressed: () async {
+                // A failure here used to disappear: the sheet closed over an
+                // exception and the button looked dead.
                 if (nameCtrl.text.isNotEmpty && rateCtrl.text.isNotEmpty) {
                   final newWorker = Worker(
                     id: 'w_${DateTime.now().millisecondsSinceEpoch}',
@@ -267,12 +275,30 @@ class _WorkersScreenState extends State<WorkersScreen> {
                     daysWorked: 1,
                     currentBalance: int.tryParse(rateCtrl.text.trim()) ?? 0,
                   );
-                  await ServicesLocator.workersRepo.addWorker(newWorker);
-                  if (ctx.mounted) {
-                    Navigator.pop(ctx);
+                  try {
+                    await ServicesLocator.workersRepo.addWorker(newWorker);
+                    if (ctx.mounted) {
+                      Navigator.pop(ctx);
+                    }
+                    _fetchWorkers();
+                  } catch (error) {
+                    if (!ctx.mounted) return;
+                    ScaffoldMessenger.of(ctx).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          error is ApiException
+                              ? error.message
+                              : 'تعذر حفظ العامل. تحقق من البيانات وحاول مجدداً.',
+                        ),
+                      ),
+                    );
                   }
-
-                  _fetchWorkers();
+                } else if (ctx.mounted) {
+                  ScaffoldMessenger.of(ctx).showSnackBar(
+                    const SnackBar(
+                      content: Text('اكتب اسم العامل ومعدل الأجر أولاً.'),
+                    ),
+                  );
                 }
               },
             ),
