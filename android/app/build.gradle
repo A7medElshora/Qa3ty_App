@@ -46,7 +46,7 @@ android {
         production {
             dimension "default"
             applicationId "com.tabibsoft.qa3ty_App"
-            resValue "string", "app_name", "qa3ty_app"
+            resValue "string", "app_name", "قاعتي"
         }
         development {
             dimension "default"
@@ -55,11 +55,24 @@ android {
         }
     }
 
+    signingConfigs {
+        release {
+            // Release signing: keystore comes from CI secrets (QA3ATY_KEYSTORE points at the decoded .jks).
+            // Without it (plain local builds) the release build falls back to the debug key.
+            def keystorePath = System.getenv("QA3ATY_KEYSTORE")
+            if (keystorePath != null) {
+                storeFile file(keystorePath)
+                storePassword System.getenv("QA3ATY_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("QA3ATY_KEY_ALIAS")
+                keyPassword System.getenv("QA3ATY_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.debug
+            def keystorePath = System.getenv("QA3ATY_KEYSTORE")
+            signingConfig = keystorePath != null ? signingConfigs.release : signingConfigs.debug
         }
     }
 }
