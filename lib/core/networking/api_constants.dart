@@ -3,9 +3,9 @@ import 'package:qa3ty_app/core/config/env.dart';
 class ApiConstants {
   // Base URLs (Lovable Cloud)
   static const String devBaseUrl =
-      'https://elshora-qa3aty2026.lovable.app/api/public/v1';
+      'https://qa3aty.elshoraa14.workers.dev/api/public/v1';
   static const String prodBaseUrl =
-      'https://elshora-qa3aty2026.lovable.app/api/public/v1';
+      'https://qa3aty.elshoraa14.workers.dev/api/public/v1';
 
   // Dynamic Base URL resolving according to active Flavor / Config
   static String get apiBaseUrl => AppConfig.current.baseUrl;

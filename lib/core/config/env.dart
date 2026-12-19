@@ -30,7 +30,7 @@ class AppConfig {
     bool? useMockData,
   }) {
     const String envUrl = String.fromEnvironment('API_BASE_URL');
-    const String defaultBaseUrl = 'https://elshora-qa3aty2026.lovable.app/api/public/v1';
+    const String defaultBaseUrl = 'https://qa3aty.elshoraa14.workers.dev/api/public/v1';
 
     final String selectedUrl = envUrl.isNotEmpty ? envUrl : defaultBaseUrl;
 
