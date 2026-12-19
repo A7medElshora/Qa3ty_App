@@ -43,8 +43,8 @@ jobs:
       - name: Get packages
         run: flutter pub get
 
-      - name: Build release APK
-        run: flutter build apk --release --flavor production -t lib/main_production.dart
+      - name: Build release APK (per ABI)
+        run: flutter build apk --release --flavor production -t lib/main_production.dart --split-per-abi
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
@@ -58,4 +58,7 @@ jobs:
           SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
           APKSIGNER=$(ls "$SDK"/build-tools/*/apksigner 2>/dev/null | tail -1)
           if [ -z "$APKSIGNER" ]; then echo "apksigner not found under $SDK"; exit 1; fi
-          "$APKSIGNER" verify --print-certs build/app/outputs/flutter-apk/app-production-release.apk
+          for apk in build/app/outputs/flutter-apk/*.apk; do
+            echo "== $apk ($(stat -c%s "$apk") bytes)"
+            "$APKSIGNER" verify --print-certs "$apk" | grep -E "V2 Signer: certificate (DN|SHA-256)"
+          done
