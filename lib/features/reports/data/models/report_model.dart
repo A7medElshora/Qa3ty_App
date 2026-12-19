@@ -11,9 +11,11 @@ class FinancialSummary {
   final int totalStockPurchases;
   final int totalStockWaste;
 
-  /// Net profit as the server computes it (`net_profit` in the profit-loss
-  /// payload): contracted revenue minus operating expenses, wages, drinks/cake
-  /// consumption, inventory consumption and الهالك. Null only when the API did
+  /// Net cash as the server computes it (`net_cash`, falling back to
+  /// `net_profit`): what was actually collected minus wages paid, operating
+  /// expenses paid and stock purchases paid in the period. The owner reads the
+  /// report this way: a 10,000 booking with 3,000 collected and 5,000 spent is
+  /// a 2,000 deficit, with 7,000 still owed to him. Null only when the API did
   /// not send the figure, in which case the local estimate below is used.
   final int? reportedNetProfit;
 
@@ -149,16 +151,18 @@ class RemoteReportsRepository implements ReportsRepository {
                 .round(),
         totalWages:
             ((fin['worker_costs'] ?? fin['total_wages'] ?? 0) as num).round(),
-        totalStockPurchases: ((fin['inventory_costs'] ??
-                fin['drinks_cake_costs'] ??
+        totalStockPurchases: ((fin['cash_stock_purchases'] ??
                 fin['total_stock_purchases'] ??
+                fin['inventory_costs'] ??
+                fin['drinks_cake_costs'] ??
                 0) as num)
             .round(),
         totalStockWaste: ((fin['actual_waste_costs'] ??
                 fin['total_stock_waste'] ??
                 0) as num)
             .round(),
-        reportedNetProfit: (fin['net_profit'] as num?)?.round(),
+        reportedNetProfit:
+            ((fin['net_cash'] ?? fin['net_profit']) as num?)?.round(),
       );
     } on DioException catch (e) {
       throw ApiException.fromDioError(e);

@@ -20,6 +20,7 @@ abstract class BookingsRepository {
     required String paymentMethod,
     required String receiverName,
     String? note,
+    DateTime? paymentDate,
   });
   Future<void> toggleServiceStatus(
       int bookingId, String serviceId, BookingServiceStatus newStatus);
@@ -354,6 +355,7 @@ class MockBookingsRepository implements BookingsRepository {
     required String paymentMethod,
     required String receiverName,
     String? note,
+    DateTime? paymentDate,
   }) async {
     await Future.delayed(const Duration(milliseconds: 50));
     final booking = await getBookingById(bookingId);
@@ -363,7 +365,7 @@ class MockBookingsRepository implements BookingsRepository {
         bookingId: bookingId.toString(),
         type: 'payment',
         amount: amount,
-        date: DateTime.now(),
+        date: paymentDate ?? DateTime.now(),
         paymentMethod: paymentMethod,
         receiverName: receiverName,
         note: note,
@@ -783,9 +785,12 @@ class RemoteBookingsRepository implements BookingsRepository {
               payments = payList.whereType<Map<String, dynamic>>().map((p) {
                 final amount = (p['amount'] as num?)?.round() ?? 0;
                 final dateStr = p['payment_date']?.toString();
-                final date = dateStr != null
-                    ? (DateTime.tryParse(dateStr)?.toLocal() ?? DateTime.now())
-                    : DateTime.now();
+                final createdStr = p['created_at']?.toString();
+                final parsed = (dateStr != null
+                        ? DateTime.tryParse(dateStr)
+                        : null) ??
+                    (createdStr != null ? DateTime.tryParse(createdStr) : null);
+                final date = parsed?.toLocal() ?? DateTime.now();
                 return LedgerEntry(
                   id: p['id']?.toString() ?? '',
                   bookingId: id.toString(),
@@ -916,6 +921,7 @@ class RemoteBookingsRepository implements BookingsRepository {
     required String paymentMethod,
     required String receiverName,
     String? note,
+    DateTime? paymentDate,
   }) async {
     final uuid = _getUuid(bookingId);
     try {
@@ -930,7 +936,8 @@ class RemoteBookingsRepository implements BookingsRepository {
         data: {
           'amount': amount.toDouble(),
           'payment_method': method,
-          'payment_date': DateTime.now().toUtc().toIso8601String(),
+          'payment_date':
+              (paymentDate ?? DateTime.now()).toUtc().toIso8601String(),
           'notes': note ?? 'دفعة بواسطة $receiverName',
         },
       );

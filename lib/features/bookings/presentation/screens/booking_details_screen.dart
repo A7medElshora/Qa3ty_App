@@ -1,4 +1,9 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -1165,6 +1170,7 @@ class BookingDetailsView extends StatelessWidget {
   }
 
   void _showReceiptSheet(BuildContext context, Booking booking) {
+    final receiptKey = GlobalKey();
     AppBottomSheet.show(
       context: context,
       title: 'إيصال الحجز المالي',
@@ -1172,77 +1178,80 @@ class BookingDetailsView extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: AppColors.background,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.line),
-            ),
-            child: Column(
-              children: [
-                Text(
-                  'قاعات قاعتي | ${booking.hallName}',
-                  style: AppTextStyles.cardTitle,
-                ),
-                const SizedBox(height: 4),
-                Text('إيصال سداد رقم #${booking.id.toArabicDigits()}',
-                    style: AppTextStyles.muted),
-                const Divider(height: 20, color: AppColors.line),
-                KeyValueRow(label: 'اسم العميل', value: booking.customerName),
-                KeyValueRow(label: 'المناسبة', value: booking.eventType),
-                KeyValueRow(
-                    label: 'تاريخ الفعالية',
-                    value: AppFormatters.formatDayMonth(booking.eventDate)),
-                if (booking.services.any((service) =>
-                    service.status == BookingServiceStatus.booked)) ...[
-                  const Divider(height: 20, color: AppColors.line),
-                  const Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Text('الخدمات', style: AppTextStyles.cardTitle),
+          RepaintBoundary(
+            key: receiptKey,
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: AppColors.background,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppColors.line),
+              ),
+              child: Column(
+                children: [
+                  Text(
+                    'قاعات قاعتي | ${booking.hallName}',
+                    style: AppTextStyles.cardTitle,
                   ),
-                  ...booking.services
-                      .where((service) =>
-                          service.status == BookingServiceStatus.booked)
-                      .map(
-                        (service) => KeyValueRow(
-                          label:
-                              '${service.name} (${service.quantity} × ${AppFormatters.formatMoney(service.price)})',
-                          value: AppFormatters.formatMoney(
-                            service.totalPrice,
+                  const SizedBox(height: 4),
+                  Text('إيصال سداد رقم #${booking.id.toArabicDigits()}',
+                      style: AppTextStyles.muted),
+                  const Divider(height: 20, color: AppColors.line),
+                  KeyValueRow(label: 'اسم العميل', value: booking.customerName),
+                  KeyValueRow(label: 'المناسبة', value: booking.eventType),
+                  KeyValueRow(
+                      label: 'تاريخ الفعالية',
+                      value: AppFormatters.formatDayMonth(booking.eventDate)),
+                  if (booking.services.any((service) =>
+                      service.status == BookingServiceStatus.booked)) ...[
+                    const Divider(height: 20, color: AppColors.line),
+                    const Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text('الخدمات', style: AppTextStyles.cardTitle),
+                    ),
+                    ...booking.services
+                        .where((service) =>
+                            service.status == BookingServiceStatus.booked)
+                        .map(
+                          (service) => KeyValueRow(
+                            label:
+                                '${service.name} (${service.quantity} × ${AppFormatters.formatMoney(service.price)})',
+                            value: AppFormatters.formatMoney(
+                              service.totalPrice,
+                            ),
                           ),
                         ),
-                      ),
-                ],
-                if (booking.payments.isNotEmpty) ...[
-                  const Divider(height: 20, color: AppColors.line),
-                  const Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Text('الدفعات', style: AppTextStyles.cardTitle),
-                  ),
-                  ...booking.payments.map(
-                    (payment) => KeyValueRow(
-                      label:
-                          '${AppFormatters.formatDayMonth(payment.date)} · ${payment.paymentMethod}${payment.note?.isNotEmpty == true ? ' · ${payment.note}' : ''}',
-                      value: AppFormatters.formatMoney(payment.amount),
+                  ],
+                  if (booking.payments.isNotEmpty) ...[
+                    const Divider(height: 20, color: AppColors.line),
+                    const Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text('الدفعات', style: AppTextStyles.cardTitle),
                     ),
-                  ),
+                    ...booking.payments.map(
+                      (payment) => KeyValueRow(
+                        label:
+                            '${AppFormatters.formatDayMonth(payment.date)} · ${payment.paymentMethod}${payment.note?.isNotEmpty == true ? ' · ${payment.note}' : ''}',
+                        value: AppFormatters.formatMoney(payment.amount),
+                      ),
+                    ),
+                  ],
+                  KeyValueRow(
+                      label: 'إجمالي العقد',
+                      value: AppFormatters.formatMoney(booking.totalAmount)),
+                  KeyValueRow(
+                      label: 'إجمالي المسدد',
+                      value: AppFormatters.formatMoney(booking.paidAmount),
+                      valueStyle: const TextStyle(
+                          color: AppColors.green, fontWeight: FontWeight.bold)),
+                  KeyValueRow(
+                      label: 'المتبقي',
+                      value: AppFormatters.formatMoney(booking.remainingAmount),
+                      valueStyle: const TextStyle(
+                          color: AppColors.amberText,
+                          fontWeight: FontWeight.bold)),
                 ],
-                KeyValueRow(
-                    label: 'إجمالي العقد',
-                    value: AppFormatters.formatMoney(booking.totalAmount)),
-                KeyValueRow(
-                    label: 'إجمالي المسدد',
-                    value: AppFormatters.formatMoney(booking.paidAmount),
-                    valueStyle: const TextStyle(
-                        color: AppColors.green, fontWeight: FontWeight.bold)),
-                KeyValueRow(
-                    label: 'المتبقي',
-                    value: AppFormatters.formatMoney(booking.remainingAmount),
-                    valueStyle: const TextStyle(
-                        color: AppColors.amberText,
-                        fontWeight: FontWeight.bold)),
-              ],
+              ),
             ),
           ),
           const SizedBox(height: 16),
@@ -1257,9 +1266,28 @@ class BookingDetailsView extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           AppPrimaryButton(
-            text: 'مشاركة عبر تطبيقات أخرى',
+            text: 'مشاركة الإيصال كصورة',
             icon: const Icon(LucideIcons.share2,
                 size: 18, color: AppColors.white),
+            onPressed: () async {
+              final messenger = ScaffoldMessenger.maybeOf(context);
+              try {
+                await _shareReceiptImage(receiptKey, booking);
+                if (context.mounted) Navigator.of(context).pop();
+              } catch (_) {
+                if (context.mounted) {
+                  messenger?.showSnackBar(
+                    const SnackBar(
+                        content:
+                            Text('تعذر إنشاء صورة الإيصال، حاول مرة أخرى.')),
+                  );
+                }
+              }
+            },
+          ),
+          const SizedBox(height: 8),
+          AppSecondaryButton(
+            text: 'مشاركة الإيصال كنص',
             onPressed: () async {
               final messenger = ScaffoldMessenger.maybeOf(context);
               Navigator.of(context).pop();
@@ -1280,6 +1308,34 @@ class BookingDetailsView extends StatelessWidget {
             },
           ),
         ],
+      ),
+    );
+  }
+
+  /// Renders the receipt card as a PNG and opens the system share sheet with
+  /// the image attached (WhatsApp, Telegram, email, saving to photos...).
+  Future<void> _shareReceiptImage(
+      GlobalKey boundaryKey, Booking booking) async {
+    final boundary = boundaryKey.currentContext?.findRenderObject()
+        as RenderRepaintBoundary?;
+    if (boundary == null) {
+      throw StateError('receipt_not_rendered');
+    }
+    final image = await boundary.toImage(pixelRatio: 3.0);
+    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+    if (byteData == null) {
+      throw StateError('receipt_encode_failed');
+    }
+    final directory = await getTemporaryDirectory();
+    final file = File(
+      '${directory.path}/qa3aty-receipt-${booking.id}-${DateTime.now().millisecondsSinceEpoch}.png',
+    );
+    await file.writeAsBytes(byteData.buffer.asUint8List(), flush: true);
+    await SharePlus.instance.share(
+      ShareParams(
+        subject: 'إيصال حجز ${booking.id}',
+        text: buildBookingReceiptText(booking),
+        files: [XFile(file.path, mimeType: 'image/png')],
       ),
     );
   }

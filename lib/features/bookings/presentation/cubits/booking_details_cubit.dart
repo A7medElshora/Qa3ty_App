@@ -45,6 +45,7 @@ class BookingDetailsCubit extends Cubit<BookingDetailsState> {
     required String paymentMethod,
     required String receiverName,
     String? note,
+    DateTime? paymentDate,
   }) async {
     if (state is BookingDetailsLoaded) {
       final current = (state as BookingDetailsLoaded).booking;
@@ -54,6 +55,7 @@ class BookingDetailsCubit extends Cubit<BookingDetailsState> {
         paymentMethod: paymentMethod,
         receiverName: receiverName,
         note: note,
+        paymentDate: paymentDate,
       );
       await loadBooking(current.id);
     }

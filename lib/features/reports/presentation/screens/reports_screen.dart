@@ -116,7 +116,7 @@ class _ReportsScreenState extends State<ReportsScreen>
                   top: 52, left: 16, right: 16, bottom: 8),
               child: AppHeader(
                 title: 'التقارير المالية والأرباح',
-                subtitle: 'تحليل الإيرادات، المصروفات، وصافي الأرباح',
+                subtitle: 'المحصل فعلياً، الأجور، المصروفات، الهالك، والمتبقي',
                 actions: [
                   CircleIconButton.white(
                     icon: const Icon(LucideIcons.fileSpreadsheet,
@@ -201,7 +201,7 @@ class _ReportsScreenState extends State<ReportsScreen>
                                 child: Column(
                                   children: [
                                     const Text(
-                                      'صافي الأرباح المحققة',
+                                      'صافي النقد بعد كل المصروفات',
                                       style: TextStyle(
                                         fontFamily: AppTextStyles.fontFamily,
                                         fontSize: 13,
@@ -232,11 +232,6 @@ class _ReportsScreenState extends State<ReportsScreen>
                                 child: Column(
                                   children: [
                                     KeyValueRow(
-                                      label: 'إجمالي الإيرادات التعاقدية',
-                                      value: AppFormatters.formatMoney(
-                                          _summary?.totalRevenue ?? 0),
-                                    ),
-                                    KeyValueRow(
                                       label: 'المبالغ المُحصَّلة فعلياً',
                                       value: AppFormatters.formatMoney(
                                           _summary?.totalCollected ?? 0),
@@ -245,7 +240,8 @@ class _ReportsScreenState extends State<ReportsScreen>
                                           fontWeight: FontWeight.bold),
                                     ),
                                     KeyValueRow(
-                                      label: 'المبالغ المستحقة المتبقية',
+                                      label:
+                                          'إجمالي المتبقي عند العملاء (كل الحجوزات)',
                                       value: AppFormatters.formatMoney(
                                           _summary?.totalDue ?? 0),
                                       valueStyle: const TextStyle(
@@ -281,6 +277,15 @@ class _ReportsScreenState extends State<ReportsScreen>
                                           _summary?.totalStockWaste ?? 0),
                                       valueStyle:
                                           const TextStyle(color: AppColors.red),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    const Text(
+                                      'الهالك محسوب داخل مشتريات المخزون، فهو معروض هنا للتوضيح ولا يُخصم مرتين.',
+                                      style: TextStyle(
+                                        fontFamily: AppTextStyles.fontFamily,
+                                        fontSize: 11,
+                                        color: AppColors.muted,
+                                      ),
                                     ),
                                   ],
                                 ),

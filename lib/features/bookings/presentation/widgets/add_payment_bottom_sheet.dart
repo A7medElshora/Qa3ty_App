@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:qa3ty_app/core/helpers/formatters.dart';
+import 'package:qa3ty_app/core/networking/api_exceptions.dart';
 import 'package:qa3ty_app/core/services/locator/get_it_locator.dart';
 import 'package:qa3ty_app/core/utils/constant/app_color.dart';
 import 'package:qa3ty_app/core/utils/constant/app_style.dart';
@@ -46,6 +47,7 @@ class _AddPaymentBottomSheetState extends State<AddPaymentBottomSheet> {
   String _selectedMethod = 'نقداً';
   final String _receiverName = 'أحمد';
   bool _isSubmitting = false;
+  DateTime _paymentDate = DateTime.now();
 
   final List<String> _methods = [
     'نقداً',
@@ -112,6 +114,45 @@ class _AddPaymentBottomSheetState extends State<AddPaymentBottomSheet> {
           label: 'المبلغ المدفوع (ج.م)',
           controller: _amountController,
           keyboardType: TextInputType.number,
+        ),
+
+        const SizedBox(height: 12),
+
+        // Payment date (defaults to today, can be backdated)
+        InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: _pickPaymentDate,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            decoration: BoxDecoration(
+              color: AppColors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.line),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'تاريخ الدفعة',
+                  style: const TextStyle(
+                    fontFamily: AppTextStyles.fontFamily,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.muted,
+                  ),
+                ),
+                Text(
+                  AppFormatters.formatDayMonth(_paymentDate),
+                  style: const TextStyle(
+                    fontFamily: AppTextStyles.fontFamily,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.ink,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
 
         const SizedBox(height: 12),
@@ -199,6 +240,7 @@ class _AddPaymentBottomSheetState extends State<AddPaymentBottomSheet> {
         note: _noteController.text.trim().isEmpty
             ? null
             : _noteController.text.trim(),
+        paymentDate: _paymentDate,
       );
 
       widget.onPaymentSuccess();
@@ -209,7 +251,30 @@ class _AddPaymentBottomSheetState extends State<AddPaymentBottomSheet> {
         );
       }
     } catch (e) {
+      if (!mounted) return;
       setState(() => _isSubmitting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            e is ApiException && e.message.isNotEmpty
+                ? e.message
+                : 'تعذر تسجيل الدفعة، حاول مرة أخرى.',
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _pickPaymentDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _paymentDate,
+      firstDate: DateTime(2020),
+      lastDate: DateTime.now().add(const Duration(days: 365)),
+      locale: const Locale('ar'),
+    );
+    if (picked != null && mounted) {
+      setState(() => _paymentDate = picked);
     }
   }
 }
