@@ -115,6 +115,37 @@ class _LoginScreenState extends State<LoginScreen> {
                         textAlign: TextAlign.center,
                         style: AppTextStyles.muted,
                       ),
+                      if (state is Unauthenticated &&
+                          state.message != null &&
+                          state.message!.isNotEmpty) ...[
+                        verticalSpace(16),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: AppColors.redBg,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(LucideIcons.info,
+                                  size: 16, color: AppColors.red),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  state.message!,
+                                  style: const TextStyle(
+                                    fontFamily: AppTextStyles.fontFamily,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.red,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                       verticalSpace(36),
 
                       // Card with inputs

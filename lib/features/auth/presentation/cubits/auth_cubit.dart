@@ -65,7 +65,9 @@ class AuthCubit extends Cubit<AuthState> {
 
       final sessionRefreshed = await _authRepo.refreshSession();
       if (!sessionRefreshed) {
-        emit(const Unauthenticated());
+        // The server rejected the saved refresh token: this is a real session
+        // end, not a connection problem, so the login screen says why.
+        emit(const Unauthenticated('انتهت جلسة الدخول. سجّل الدخول مجددًا.'));
         return;
       }
 

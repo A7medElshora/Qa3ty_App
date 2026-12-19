@@ -52,14 +52,64 @@ class AuthInterceptor extends QueuedInterceptor {
     RequestInterceptorHandler handler,
   ) async {
     final path = options.path;
-    // Don't attach token on login or refresh endpoints
-    if (!path.contains('/auth/login') && !path.contains('/auth/refresh')) {
+    final isAuthPath = path.contains('/auth/login') ||
+        path.contains('/auth/refresh') ||
+        path.contains('/auth/logout');
+    if (!isAuthPath) {
+      // Renew the access token before it expires instead of waiting for the
+      // server to answer 401. The token lives one hour; without this, the first
+      // call after an idle hour always fails and, if the refresh then hits a
+      // bad network, the user is shown a connection error for a session that
+      // was still perfectly valid.
+      if (await _accessTokenNeedsRefresh()) {
+        final result = await _refreshSingleFlight();
+        if (result == _TokenRefreshResult.failed) {
+          await tokenStorage.clearAll();
+          onSessionExpired?.call();
+          return handler.reject(
+            DioException(
+              requestOptions: options,
+              type: DioExceptionType.connectionError,
+              error: 'session_expired',
+              message: 'انتهت جلسة الدخول. سجّل الدخول مجددًا.',
+            ),
+          );
+        }
+      }
       final token = await tokenStorage.getAccessToken();
       if (token != null && token.isNotEmpty) {
         options.headers['Authorization'] = 'Bearer $token';
       }
     }
     return handler.next(options);
+  }
+
+  /// True when the stored access token is missing an expiry it can trust or is
+  /// within two minutes of expiring.
+  Future<bool> _accessTokenNeedsRefresh() async {
+    final token = await tokenStorage.getAccessToken();
+    if (token == null || token.isEmpty) return false;
+    final expiresAt = await tokenStorage.getExpiresAt();
+    if (expiresAt == null || expiresAt <= 0) return false;
+    final nowSeconds = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    return expiresAt - nowSeconds <= 120;
+  }
+
+  /// Runs one refresh for every caller that needs it at the same moment.
+  Future<_TokenRefreshResult> _refreshSingleFlight() {
+    final existing = _refreshCompleter;
+    if (existing != null) return existing.future;
+    final completer = Completer<_TokenRefreshResult>();
+    _refreshCompleter = completer;
+    _doRefreshToken().then((result) {
+      if (!completer.isCompleted) completer.complete(result);
+      if (identical(_refreshCompleter, completer)) _refreshCompleter = null;
+    }).catchError((_) {
+      if (!completer.isCompleted)
+        completer.complete(_TokenRefreshResult.failed);
+      if (identical(_refreshCompleter, completer)) _refreshCompleter = null;
+    });
+    return completer.future;
   }
 
   @override
@@ -78,26 +128,7 @@ class AuthInterceptor extends QueuedInterceptor {
     final isLoginOrRefreshEndpoint =
         path.contains('/auth/login') || path.contains('/auth/refresh');
     if (response?.statusCode == 401 && !isLoginOrRefreshEndpoint) {
-      // Prevent multiple concurrent refreshes using a Completer lock
-      final completer = _refreshCompleter ?? Completer<_TokenRefreshResult>();
-      if (_refreshCompleter == null) {
-        _refreshCompleter = completer;
-        _doRefreshToken().then((result) {
-          if (!completer.isCompleted) completer.complete(result);
-          if (identical(_refreshCompleter, completer)) {
-            _refreshCompleter = null;
-          }
-        }).catchError((_) {
-          if (!completer.isCompleted) {
-            completer.complete(_TokenRefreshResult.failed);
-          }
-          if (identical(_refreshCompleter, completer)) {
-            _refreshCompleter = null;
-          }
-        });
-      }
-
-      final refreshResult = await completer.future;
+      final refreshResult = await _refreshSingleFlight();
       if (refreshResult == _TokenRefreshResult.refreshed) {
         final newToken = await tokenStorage.getAccessToken();
         final requestOptions = err.requestOptions;
@@ -206,7 +237,9 @@ class AuthInterceptor extends QueuedInterceptor {
       debugPrint('Unexpected token refresh failure: $error\n$stackTrace');
       return _TokenRefreshResult.unavailable;
     }
-    return _TokenRefreshResult.failed;
+    // A 200 the app cannot read is a server problem, not a bad session: keep the
+    // tokens and let the next attempt try again instead of signing the user out.
+    return _TokenRefreshResult.unavailable;
   }
 
   String? _subscriptionExpiredMessage(dynamic responseData) {

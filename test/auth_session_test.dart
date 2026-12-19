@@ -190,11 +190,40 @@ void main() {
     expect(await storage.getAccessToken(), isNull);
     expect(await storage.getRefreshToken(), isNull);
   });
+
+  test('a request with an almost expired access token refreshes before sending',
+      () async {
+    final nowSeconds = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    final storage = _MemoryTokenStorage()
+      ..accessToken = 'old-access'
+      ..refreshToken = 'valid-refresh'
+      ..expiresAt = nowSeconds - 5;
+    final apiAdapter = _ProtectedApiAdapter();
+    final dio = Dio(BaseOptions(baseUrl: 'https://test.example'))
+      ..httpClientAdapter = apiAdapter;
+    dio.interceptors.add(
+      AuthInterceptor(
+        tokenStorage: storage,
+        dio: dio,
+        refreshDioFactory: (options) =>
+            Dio(options)..httpClientAdapter = _RefreshAdapter(),
+      ),
+    );
+
+    final response = await dio.get('/auth/me');
+
+    expect(response.statusCode, 200);
+    // One request only: the token was renewed before the call, so the server
+    // never had to answer 401 and the user never sees a session error.
+    expect(apiAdapter.authMeRequests, 1);
+    expect(await storage.getAccessToken(), 'new-access');
+  });
 }
 
 class _MemoryTokenStorage implements TokenStorage {
   String? accessToken;
   String? refreshToken;
+  int? expiresAt;
 
   @override
   Future<void> clearAll() async {
@@ -206,7 +235,7 @@ class _MemoryTokenStorage implements TokenStorage {
   Future<String?> getAccessToken() async => accessToken;
 
   @override
-  Future<int?> getExpiresAt() async => null;
+  Future<int?> getExpiresAt() async => expiresAt;
 
   @override
   Future<String?> getFullName() async => null;
